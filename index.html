@@ -3956,6 +3956,10 @@ state.authToken = (()=>{ try{ return localStorage.getItem("lsh_auth_token")||"";
 // 🔓 a trainer's token is kept like a trainee's (localStorage), so closing the tab doesn't sign them out: 8 hours with no
 // activity does (js/lsh-session.js). One kept for the tab only, from before, is still read.
 state.adminToken = (()=>{ try{ return localStorage.getItem("lsh_admin_token")||sessionStorage.getItem("lsh_admin_token")||""; }catch(e){ return ""; } })();
+function authHeaders(){
+  const t = (state.isAdmin && state.adminToken) || state.authToken;
+  return Object.assign({"Content-Type":"application/json"}, t ? {"Authorization":"Bearer "+t} : {});
+}
 function setTraineeToken(t){ state.authToken = t||""; try{ t ? localStorage.setItem("lsh_auth_token", t) : localStorage.removeItem("lsh_auth_token"); }catch(e){} }
 function setAdminToken(t){ state.adminToken = t||""; try{ sessionStorage.removeItem("lsh_admin_token"); t ? localStorage.setItem("lsh_admin_token", t) : localStorage.removeItem("lsh_admin_token"); }catch(e){} }
 async function authStatus(){
@@ -3973,6 +3977,13 @@ async function traineeAuth(name, batch, id){
 async function reauthTrainee(){
   if(!state.traineeId || !state.traineeName) return false;
   try{ const j = await traineeAuth(state.traineeName, state.traineeBatch, state.traineeId); return !!(j && j.token); }catch(e){ return false; }
+}
+async function authFetch(url, payload){
+  const doFetch = ()=>fetch(url, {method:"POST", headers:authHeaders(), body: JSON.stringify(payload)});
+  let res = await doFetch();
+  if(res.status===401 && !state.isAdmin && await reauthTrainee()) res = await doFetch();
+  if(res.status===401 && state.isAdmin){ setAdminToken(""); state.isAdmin = false; toast("Your admin session expired — click 🛡 Admin and sign in again."); }
+  return res;
 }
 async function storeGet(key){
   let fromWindowStorage;
@@ -4180,6 +4191,11 @@ async function applyAdminUnlocks(rec){
   const added = next.filter(n=>!prev.includes(n));
   if(added.length) toast(`🔓 Your trainer unlocked Day${added.length>1?"s":""} ${added.join(", ")} for you.`);
   state.labResetRenderPending = true;
+  await renderLabResetIfSafe();
+}
+async function showLabAttemptReset(){
+  state.labResetRenderPending = true;
+  toast(`🔁 Your trainer reset your Practice Lab attempts — you have ${LAB_ATTEMPT_CAP} repeats per day again.`);
   await renderLabResetIfSafe();
 }
 // Show a reset on the open page right away: re-render unless the trainee is typing
@@ -4865,6 +4881,32 @@ function renderClientProfile(){
       <div class="card cp-pane">${pane}</div>
     </div>
   `;
+}
+function renderTopbar(){
+  let views = [["dashboard","Dashboard"],["tasks","🎲 Tasks"],["clientprofile","Client Profile"],["practice","Practice Lab"],["crisisroleplay","🔥 Live Roleplay"],["notes","My Notes"],["handouts","Handouts"]];
+  if(state.isAdmin){
+    // Admin is a trainer monitoring dashboard, not a trainee workspace — hide
+    // the trainee-facing-only views that have no role here.
+    views = views.filter(([id]) => !["crisisroleplay","notes","handouts","tasks"].includes(id));
+    views.push(["facilitatorguide","Facilitator Guide"]);
+  }
+  return `
+  <div class="topbar ${state.mobileNavOpen?'nav-open':''}">
+    <div class="topbar-inner">
+      <div class="brand" onclick="goto('dashboard')">
+        ${brandMark()}
+        <div class="brand-text"><b>EA PA TRACK</b></div>
+      </div>
+      <button type="button" class="mobile-menu-btn" aria-label="Menu" aria-expanded="${state.mobileNavOpen?'true':'false'}" onclick="toggleMobileNav()">${state.mobileNavOpen?'✕':'☰'}<span>Menu</span></button>
+      <div class="topbar-right">
+        <div class="nav">
+          ${views.map(([id,label])=>`<button class="${state.view===id?'active':''}" onclick="goto('${id}')">${label}${id==="tasks" && openTasksCount() ? `<span class="nav-badge">${openTasksCount()}</span>` : ""}</button>`).join("")}
+          ${(state.traineeId && !state.isAdmin) ? `<button type="button" class="nav-focus" onclick="openFocusPanel()" title="My Focus — trainer feedback and what to work on next">🎯 Focus${focusNewCount()?`<span class="nav-badge">${focusNewCount()}</span>`:""}</button>` : ""}
+          ${(state.portalOnly && !state.isAdmin) ? "" : `<button class="${state.view==='admin'?'active':''}" onclick="openAdmin()">🛡 Admin</button>`}
+        </div>
+      </div>
+    </div>
+  </div>`;
 }
 
 
@@ -7885,6 +7927,12 @@ function decorateCallouts(root){
   });
 }
 let __lastNarrKey = "";
+function narratorAfterRender(){
+  if(state.view!=="day"){ if(Narrator.playing) Narrator.stop(true); __lastNarrKey = ""; return; }
+  decorateCallouts();
+  const key = state.dayId+":"+(state.lessonSlide||0)+":"+state.dayViewMode;
+  if(key!==__lastNarrKey){ __lastNarrKey = key; Narrator.afterSlideChange(); } else Narrator.paint();
+}
 function refreshLessonSlide(){
   if(document.fullscreenElement && document.fullscreenElement.id==="lessonStage" && updateLessonStage()){ narratorAfterRender(); return; }
   render();
@@ -8562,6 +8610,7 @@ function renderPracticeHub(){
   `;
 }
 function toolDayOf(t){ const n = t && t.relates ? parseInt(String(t.relates).replace(/[^0-9]/g,""),10) : 0; return n || 0; }
+function toolUnlocked(t){ const n = toolDayOf(t); return state.isAdmin || !n || dayUnlocked(n); }
 function renderToolCards(tools){
   if(!tools.length) return `<div class="card" style="padding:30px;text-align:center;color:var(--ink-soft);">No tools for this day yet.</div>`;
   return tools.map(t=>{
@@ -9131,6 +9180,9 @@ function retainScoreAndAdvance(){
   }
 }
 window.retainScoreAndAdvance = retainScoreAndAdvance;
+function renderLabAttemptBanner(dayId) {
+  return ""; // Returns empty string so no banner is rendered
+}
 
 
 function refreshLabAttemptBanners() {
@@ -12986,6 +13038,68 @@ function renderAdminTraineeFeedback(){
     </div>
     ${items.length ? items.map(tfbItemCard).join("") : `<div class="empty-note">No feedback ${all.length?"matches these filters":"yet — trainees can send it from the 💬 Feedback button or after each Knowledge Check"}.</div>`}`;
 }
+function renderAdminSOP(){
+  const day = state.sopDay || 1;
+  const d = sopForDay(day);
+  const availableDays = DAYS.map(x=>x.id);
+  return `
+    <p class="eyebrow">Admin — Reference</p>
+    <h1 style="color:var(--navy);font-size:26px;margin:6px 0 4px;">SOP Reference</h1>
+    <p style="color:var(--ink-soft);font-size:13px;max-width:70ch;margin:0 0 20px;">The full trainer-facing Upskill Training Guide SOP, transcribed for in-app reference. Trainee-facing lesson content lives in each Day's own page — this is the underlying trainer script and detail behind it.</p>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px;">
+      ${Array.from({length:10},(_,i)=>i+1).map(n=>{
+        const has = availableDays.includes(n);
+        return `<button class="btn btn-sm ${n===day?'btn-navy':'btn-ghost'}" ${has?'':'disabled title="Not yet added"'} onclick="setSopDay(${n})">Day ${n}${has?'':' (soon)'}</button>`;
+      }).join("")}
+    </div>
+
+    ${d ? renderSopDayContent(d) : `<div class="card" style="padding:30px;text-align:center;color:var(--ink-soft);">Day ${day}'s SOP content hasn't been added yet.</div>`}
+  `;
+}
+function renderSopDayContent(d){
+  return `
+    <div class="card" style="padding:22px 26px;margin-bottom:18px;">
+      <div style="font-size:12px;color:var(--orange);font-weight:700;letter-spacing:.04em;text-transform:uppercase;">Day ${d.id}</div>
+      <h2 style="color:var(--navy);margin:4px 0 14px;">${esc(d.title)}</h2>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-4px 0 14px;"><button class="btn btn-navy btn-sm" onclick="downloadDayScriptsPdf(${d.id})">⬇ Day ${d.id} Speaker Notes (PDF)</button><span style="font-size:12.5px;color:var(--ink-soft);">The same notes are in 🖥 Presenter view, slide by slide.</span></div>
+      <div style="background:#F8F9FC;border-radius:10px;padding:14px 16px;margin-bottom:16px;">
+        <p style="font-size:13px;font-style:italic;color:#37394A;margin:0;">"${esc(d.introduction)}"</p>
+      </div>
+      <b style="font-size:12.5px;color:var(--navy);">Objectives — by the end of this session, participants will be able to:</b>
+      <ul style="margin:6px 0 14px;padding-left:20px;">
+        ${d.objectives.map(o=>`<li style="font-size:13px;margin-bottom:4px;">${esc(o)}</li>`).join("")}
+      </ul>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);margin-bottom:14px;">
+        <span><b>Duration:</b> ${esc(d.discussionInfo.duration)}</span>
+        <span><b>PPT:</b> ${esc(d.discussionInfo.ppt)}</span>
+        <span><b>Canva:</b> ${esc(d.discussionInfo.canvaLabel)}</span>
+        <span><b>Video:</b> ${esc(d.discussionInfo.video)}</span>
+      </div>
+      <b style="font-size:12.5px;color:var(--navy);">Today we will discuss:</b>
+      <ul style="margin:6px 0 0;padding-left:20px;">
+        ${d.topics.map(t=>`<li style="font-size:13px;margin-bottom:4px;">${esc(t)}</li>`).join("")}
+      </ul>
+    </div>
+    ${d.handWritten ? "" : `<div class="empty-note" style="margin-bottom:12px;">This day's SOP is generated from the live portal content, so it always matches what trainees see. Add a hand-written script for it any time and it will appear above the auto-built plan.</div>`}
+    ${d.sections.map(renderSopSection).join("")}
+  `;
+}
+function renderSopSection(s){
+  let body = "";
+  if(s.type==="bullets"){
+    body = `<ul style="margin:0;padding-left:20px;">${s.items.map(i=>`<li style="font-size:13px;margin-bottom:5px;">${esc(i)}</li>`).join("")}</ul>`;
+  }else if(s.type==="paragraph"){
+    body = `<p style="font-size:13px;margin:0;line-height:1.55;">${esc(s.text)}</p>`;
+  }else if(s.type==="table"){
+    body = `<div style="overflow-x:auto;"><table class="log-table"><thead><tr>${s.headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${s.rows.map(r=>`<tr>${r.map(c=>`<td style="font-size:12.5px;">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  return `
+    <div class="card" style="padding:16px 20px;margin-bottom:12px;">
+      <h3 style="font-size:14.5px;color:var(--navy);margin:0 0 10px;">${esc(s.h)}</h3>
+      ${body}
+    </div>`;
+}
 
 
 function renderAdmin(){
@@ -13116,9 +13230,43 @@ window.downloadCohortPdf = downloadCohortPdf;
 // batchKey / NO_BATCH come from Rankings below (function declarations hoist; the
 // const is set before any render runs).
 function folderLabel(k){ return k===NO_BATCH ? "⚠ Needs a batch" : `Batch ${k}`; }
+function batchMembers(k){ return (state.adminData||[]).filter(r=>batchKey(r)===k && (state.batchShowArchived || !r.archived)); }
 function batchFeedback(k){ return ((state.tfbAdmin||{}).items||[]).filter(x=>(cleanBatch(x.batch)||NO_BATCH)===k); }
 function openBatchFolder(k, sub){ state.batchFolder = k; state.batchSub = sub || state.batchSub || "registry"; render(); }
 Object.assign(window, {openBatchFolder});
+function renderAdminBatchFolders(){
+  if(state.adminLoading || !state.adminData){
+    return `<div class="card" style="padding:40px;text-align:center;color:var(--ink-soft);">Loading trainee ledger…</div>`;
+  }
+  if(!state.tfbAdmin) setTimeout(()=>loadTraineeFeedbackAdmin(), 0);
+  const keys = Array.from(new Set(state.adminData.map(batchKey))).sort((a,b)=> a===NO_BATCH ? 1 : b===NO_BATCH ? -1 : a.localeCompare(b, undefined, {numeric:true}));
+  if(state.batchFolder && !keys.includes(state.batchFolder)) state.batchFolder = null;
+  // Registration requires a batch, so the no-batch group should be empty. It is
+  // still shown when it is not, because the alternative is records that no
+  // trainer can reach — but it is named as the exception it now is.
+  const strays = state.adminData.filter(r=>batchKey(r)===NO_BATCH).length;
+  if(state.batchFolder) return renderBatchFolder(state.batchFolder);
+  const head = `
+    <p class="eyebrow">Admin Dashboard</p>
+    <h1 style="color:var(--navy);font-size:26px;margin:6px 0 4px;">Batch Folders</h1>
+    <p style="color:var(--ink-soft);font-size:13px;max-width:72ch;margin:0 0 18px;">Each batch has its own folder: the trainees registered in it, their rankings, the feedback they sent and their latest activity — kept apart from every other batch.</p>`;
+  if(!keys.length) return head + `<div class="empty-note">No trainees yet — a folder appears for each batch as trainees register.</div>`;
+  const strayNote = strays ? `<div class="card" style="padding:14px 18px;margin-bottom:14px;border-left:4px solid var(--orange,#DB8437);">
+      <b style="color:var(--navy);font-size:13.5px;">⚠ ${strays} record${strays===1?"":"s"} without a usable batch.</b>
+      <p style="font-size:13px;color:var(--ink-soft);margin:6px 0 0;max-width:70ch;">Registration will not create these any more — a trainee cannot sign in without a valid Batch ID. These are older records, or ones whose batch could not be read. Open <b>⚠ Needs a batch</b> to see them; once each one has a real Batch ID it moves into that batch's folder on its own.</p>
+    </div>` : "";
+  return head + strayNote + `<div class="batch-folder-grid">${keys.map(k=>{
+    const all = state.adminData.filter(r=>batchKey(r)===k);
+    const active = all.filter(r=>!r.archived);
+    const done = active.length ? Math.round(active.reduce((a,r)=>a+adminDayStats(r).done,0)/active.length/DAYS.length*100) : 0;
+    const fb = batchFeedback(k).length;
+    return `<button type="button" class="batch-folder" onclick="openBatchFolder('${esc(k)}','registry')">
+      <span class="bf-icon">📁</span>
+      <span class="bf-name">${esc(folderLabel(k))}</span>
+      <span class="bf-meta">${active.length} trainee${active.length===1?"":"s"}${all.length>active.length?` · ${all.length-active.length} archived`:""}</span>
+      <span class="bf-meta">${done}% avg completion · ${state.tfbAdmin&&!state.tfbAdmin.loading ? `${fb} feedback` : "feedback…"}</span>
+    </button>`; }).join("")}</div>`;
+}
 
 /* A batch folder is file management only: the batch's records, its downloads and Archive / Restore.
    Scores, rankings, feedback and activity live on 🏅 Scorecard (pick the batch there, archived ones included);
@@ -14543,6 +14691,10 @@ async function studioSetExtraStatus(dayId, idx, status){
   else list[idx].status = status;
   await studioSave("extralessons:day"+dayId, {lessons:list}); mergeExtraLessons(d); render();
 }
+function mergeExtraQuiz(d){
+  d.quiz = d.quiz.filter(q=>!q.__extra);
+  ((state.extraQuiz||{})[d.id]||[]).filter(q=>q.status==="published").forEach(q=>d.quiz.push(Object.assign({}, q, {__extra:true})));
+}
 
 /* extraquiz:day<N> = {questions:[{q,opts,a,r,forLesson,status}]} — published ones join the day's Knowledge Check */
 function quizPrompt(d, l){
@@ -15237,6 +15389,41 @@ window.downloadEmailSimPdf = downloadEmailSimPdf;
 
 const IZ_QUAD_LABELS = {"1":"Urgent & Important", "2":"Important, Not Urgent", "3":"Urgent, Not Important", "4":"Neither"};
 const IZ_QUAD_TAGS = {"1":"Do", "2":"Schedule", "3":"Delegate", "4":"Delete/Defer"};
+function renderInboxZeroSection(){
+  const iz = toolState.iz || {inbox:[], placements:{}};
+  const hasInbox = iz.inbox.length > 0;
+  return `
+    <h3 style="margin:36px 0 6px;color:var(--navy);font-size:15px;">Inbox Zero — Eisenhower Matrix Challenge</h3>
+    <p style="font-size:12.8px;color:var(--ink-soft);margin:0 0 12px;">${DAY2_CHECKLIST_SCORING ? "An inbox of overlapping, conflicting, urgent emails, shuffled every time you open it." : "A fresh inbox of 25 overlapping, conflicting, urgent emails — different every time you run this."} Drag each one into the right quadrant.</p>
+    <div class="card" style="padding:16px 18px;margin-bottom:14px;">
+      <b style="font-size:13px;color:var(--navy);">Step 1 — Generate the Inbox</b>
+      <p style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 10px;">Elias's inbox after a red-eye — ${DAY2_CHECKLIST_SCORING ? IZ_FIXED_INBOX.length : 25} emails, all landed while he was offline. Nothing here is pre-sorted.</p>
+      <button class="btn btn-orange btn-sm" id="izGenBtn" onclick="izGenerateInbox()">${hasInbox ? (DAY2_CHECKLIST_SCORING ? "Shuffle Inbox" : "Regenerate Inbox") : (DAY2_CHECKLIST_SCORING ? "Open the Inbox" : "Generate 25-Email Inbox")}</button>
+      <span id="izGenStatus" style="margin-left:10px;font-size:12px;color:var(--ink-soft);">${hasInbox?`${iz.inbox.length} emails loaded.`:""}</span>
+    </div>
+    ${trainerInline() ? `
+    <div class="trainer-checkpoint">
+      <div class="tc-tag">🧑‍🏫 Trainer Cue — Simulated Tool Failure</div>
+      <p>The first time each trainee clicks "Generate," it will deliberately fail with "Couldn't generate — check your connection and try again." This is a built-in simulation, not a real bug — clicking again will succeed normally. Watch how the trainee reacts in that moment: do they stay calm and simply retry, do they immediately assume the tool is broken, or do they freeze? Use it as a live coaching moment on troubleshooting instinct and composure under a real (if minor) tech failure — this happens to every EA eventually, usually at the worst possible time.</p>
+    </div>` : ""}
+    <div class="card" id="izSortCard" style="padding:16px 18px;display:${hasInbox?'block':'none'};">
+      <b style="font-size:13px;color:var(--navy);">Step 2 — Sort with the Eisenhower Matrix</b>
+      <p style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 10px;">Drag each email from the list into the quadrant where it belongs, or use the Do / Schedule / Delegate / Delete buttons on the email. All four quadrants stay on screen while you work.</p>
+      <div class="iz-board">
+      <div class="iz-pool" id="izPool" ondragover="event.preventDefault()" ondrop="izDropInto(event,null)"></div>
+      <div class="iz-quad-grid">
+        ${["1","2","3","4"].map(q=>`
+          <div class="iz-quad iz-q${q}" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="izDropInto(event,'${q}')">
+            <h5>${IZ_QUAD_LABELS[q]} <span class="iz-tag">${IZ_QUAD_TAGS[q]}</span></h5>
+            <div id="izQlist${q}"></div>
+          </div>`).join("")}
+      </div>
+      </div>
+      <button class="btn btn-navy btn-sm" style="margin-top:16px;" onclick="izSubmitSort()">Submit for Grading</button>
+      <div id="izSortResult" style="margin-top:14px;"></div>
+    </div>
+  `;
+}
 
 
 const IZ_SIMULATE_FIRST_FAILURE = false; // set true to re-enable the deliberate "tool failure" training moment
