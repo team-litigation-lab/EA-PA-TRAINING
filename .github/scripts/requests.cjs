@@ -12,6 +12,7 @@ const { chromium } = require('playwright');
 const signIn = require('./sign-in.cjs');   // the name + batch form is gone: trainees arrive from the Portal
 const path = require('path'); const { pathToFileURL } = require('url');
 const BASE = process.argv[2] || 'http://localhost:8787/';
+const ORIGIN = new URL(BASE).origin;
 const failures = []; const fail = (m) => failures.push(m);
 
 async function workerChecks() {
@@ -55,7 +56,8 @@ async function workerChecks() {
     let refuse = false;   // the server stops answering (Cloudflare's daily limit: 429)
     await page.route('**/*', async (route) => {
         const req = route.request(), u = new URL(req.url());
-        if (u.pathname.startsWith('/api/') || u.pathname === '/version') {
+        // this program's own server only: the Portal's 🔄 refresh script (lsh-refresh.js) asks the Portal on its own schedule
+        if (u.origin === ORIGIN && (u.pathname.startsWith('/api/') || u.pathname === '/version')) {
             let key = ''; try { const b = JSON.parse(req.postData() || '{}'); key = b.key || (b.keys ? `[${b.keys.length}] ` + b.keys.join(',') : ''); } catch (e) {}
             log.push({ at: Date.now(), path: u.pathname, key });
             if (refuse) return route.fulfill({ status: 429, contentType: 'text/html', body: '<h1>Error 1027</h1>' });
@@ -91,22 +93,22 @@ async function workerChecks() {
     if (perCheck > 5) fail(`${all.length} requests in 8 s (${perCheck.toFixed(1)} per check): ${JSON.stringify(all.map(x => x.path + ' ' + x.key.slice(0, 40)))}`);
 
     // in the background: nothing; back in view: it catches up at once
-    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
     t0 = Date.now(); await page.waitForTimeout(6000);
     const hidden = since(t0);
     if (hidden.length) fail(`${hidden.length} requests while the tab was in the background: ${JSON.stringify(hidden.map(x => x.path + ' ' + x.key.slice(0, 40)))}`);
     t0 = Date.now();   // before the tab comes back: the catch-up starts at once, and can be logged before evaluate() returns
-    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
     await page.waitForTimeout(800);
     if (!since(t0, x => x.key === me).length) fail(`coming back to the tab didn't check the trainee's record: ${JSON.stringify(since(t0 - 1000).map(x => x.path + ' ' + x.key.slice(0, 40)))}`);
     // a quick look at another tab (Meet) and back asks nothing: a second tab with the real timings,
     // between its scheduled checks (the first round runs as it opens; the next is a minute away)
     const page2 = await page.context().newPage();
     const log2 = [];
-    page2.on('request', r => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/') || u.pathname === '/version') log2.push({ at: Date.now(), path: u.pathname }); });
+    page2.on('request', r => { const u = new URL(r.url()); if (u.origin === ORIGIN && (u.pathname.startsWith('/api/') || u.pathname === '/version')) log2.push({ at: Date.now(), path: u.pathname }); });
     page2.on('pageerror', e => fail(`page error (second tab): ${e.message}`));
     await page2.goto(BASE, { waitUntil: 'load' }); await page2.waitForTimeout(22000);   // its first check rounds: 15 s (feedback), 20 s (version)
-    const flip = (v) => page2.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+    const flip = (v) => page2.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => v === 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }, v);
     await flip('hidden'); await page2.waitForTimeout(500);
     t0 = Date.now(); await flip('visible'); await page2.waitForTimeout(1500);
     const flick = log2.filter(x => x.at >= t0);
