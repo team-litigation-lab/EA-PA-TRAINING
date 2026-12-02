@@ -22,8 +22,8 @@
   const esc_ = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
   /* ---------- Practice Lab: the disclaimer and the chips ---------- */
-  if(typeof window.renderLabAttemptBanner === "function" || typeof renderLabAttemptBanner === "function"){
-    window.renderLabAttemptBanner = renderLabAttemptBanner = function(dayId){
+  {
+    window.renderLabAttemptBanner = function(dayId){
       dayId = dayId || (typeof currentLabDay === "function" ? currentLabDay() : null);
       if(!dayId) return "";
       const day10 = +dayId === 10 ? `<p>Day 10 is the final evaluation: the <b>Brand Kit</b> and the <b>Marketing Plan</b> are submitted once, like every exercise.</p>` : "";
