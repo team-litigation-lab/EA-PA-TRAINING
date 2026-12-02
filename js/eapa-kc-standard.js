@@ -23,8 +23,8 @@ function trim(d){
 }
 DAYS.forEach(trim);
 // the Content Studio adds published questions to the day's bank: pick the 20 again from the whole bank
-if(typeof mergeExtraQuiz === "function"){
-  mergeExtraQuiz = window.mergeExtraQuiz = function(d){
+{
+  window.mergeExtraQuiz = function(d){
     const base = (d.quizBank || d.quiz).filter(q => !q.__extra);
     const extra = ((state.extraQuiz || {})[d.id] || []).filter(q => q.status === "published").map(q => Object.assign({}, q, {__extra: true}));
     d.quizBank = base.concat(extra); d.quiz = pick(d.quizBank); d.__kcPicked = d.quiz;
