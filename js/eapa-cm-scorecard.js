@@ -166,7 +166,7 @@ function scoreRows(r){
     const scores = runs.map(x => x.score + "%");
     // every activity of the lab, as the Knowledge Check counts them (js/eapa-deck-lab.js): graded, and what's still to do
     const all = (window.eapaDeckLab && eapaDeckLab.ACTIVITIES[id]) || [], marks = (((r.pp || {})[id] || {}).parts) || {};
-    const legacy = !!(((r.pp || {})[id] || {}).legacy);   // graded before activities were counted one by one: done as it was
+    const legacy = window.eapaDeckLab && eapaDeckLab.isLegacy ? eapaDeckLab.isLegacy((r.pp || {})[id]) : !!(((r.pp || {})[id] || {}).legacy);   // graded before activities were counted one by one: done as it was
     const todo = legacy ? [] : all.filter(l => typeof marks[l] !== "number");
     rows.push({name, sub: `Practice Lab · best of ${plural(t.runs || runs.length || 1, "run")}`, score: t.best, run: e,
       why: [legacy ? "Graded before the lab was counted activity by activity: it counts as complete, as it was." : all.length ? `${all.length - todo.length} of ${all.length} activities graded${todo.length ? "" : ": the lab is complete"}.` : "",

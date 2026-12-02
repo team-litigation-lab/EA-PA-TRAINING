@@ -132,6 +132,10 @@ async function migrateLabsInline(){
    (and before each day opened with an ACT email) stays done, so nobody redoes work or loses a day they could finish.
    Marked once per trainee (practice-progress <lab>.legacy); a trainee who starts after this change has nothing to mark. */
 const LEGACY_FLAG = "lab-legacy-v1";
+// and by date, so it holds whenever the grades reach this device (a cloud restore, a second device): a lab with a graded
+// run before the gate and the ACT email shipped (27 Nov 2026) is done
+const LEGACY_BEFORE = "2026-11-28T00:00:00Z";
+const isLegacy = p => !!(p && (p.legacy || (p.history || []).some(h => h && h.date && String(h.date) < LEGACY_BEFORE)));
 async function markLegacyLabs(){
   if(!state.dayOrderMigrated) state.dayOrderMigrated = {};
   if(state.dayOrderMigrated[LEGACY_FLAG]) return;
@@ -301,7 +305,7 @@ if(typeof moduleCard === "function"){
 function labLeft(dayId){
   const left = [], all = [];
   relatedTools(dayId).forEach(t => acts(t).forEach((label, part) => { const v = ((pp(t.id) || {}).parts || {})[label];
-    const lg = !!(pp(t.id) || {}).legacy;
+    const lg = isLegacy(pp(t.id));
     const x = {t, label, part, done: typeof v === "number" || lg, v: typeof v === "number" ? v : null}; all.push(x); if(!x.done) left.push(x); }));
   return {left, all};
 }
@@ -338,12 +342,12 @@ if(typeof renderQuiz === "function"){
 // header say "Completed" only once every activity is graded
 function labProgress(toolId){
   const t = PRACTICE_TOOLS.find(x => x.id === toolId), a = t ? acts(t) : [], p = pp(toolId), parts = (p && p.parts) || {};
-  const done = p && p.legacy ? a.length : a.filter(l => typeof parts[l] === "number").length;
+  const done = isLegacy(p) ? a.length : a.filter(l => typeof parts[l] === "number").length;
   return {total: a.length, done, best: p && typeof p.bestScore === "number" && (p.runs || 0) > 0 ? p.bestScore : null, runs: (p && p.runs) || 0,
     complete: a.length > 0 && done === a.length, started: done > 0 || ((p && p.runs) || 0) > 0};
 }
 
-window.eapaDeckLab = {ACTIVITIES, AFTER_TOPIC, AT_START, migrateActFirst, markLegacyLabs, open, toDeck, dayComplete, buildDaySlidesAtEnd, migrateLabsInline, labLeft, kcHeld, startFromGate, labProgress};
+window.eapaDeckLab = {isLegacy, ACTIVITIES, AFTER_TOPIC, AT_START, migrateActFirst, markLegacyLabs, open, toDeck, dayComplete, buildDaySlidesAtEnd, migrateLabsInline, labLeft, kcHeld, startFromGate, labProgress};
 
 const st = document.createElement("style"); st.id = "eapa-deck-lab"; st.textContent = `
 .edl{text-align:left;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;padding:22px 24px;background:#FFFBF3;border-color:var(--orange-soft,#F3D2B0);align-items:start;}

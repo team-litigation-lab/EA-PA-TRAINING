@@ -474,6 +474,69 @@ async function viaGateway(env, req, user) {
   return json({ error: { message: (status === 429 ? "rate limit (shared AI budget): " : "") + ((data && data.error) || "AI gateway error " + r.status) } }, status);
 }
 
+/* ---------- Anthropic Claude: the main AI ----------
+   With ANTHROPIC_API_KEY set (a Secret in Cloudflare), every AI feature goes to Claude first: live chat and tracker reviews on
+   Haiku (fast, high volume), grading and trainer tools on Sonnet (CLAUDE_MODEL, if set, is their first choice). If Claude is
+   busy, limited or its key is refused, the request falls back to the Gemini pool (or the shared gateway) as before. */
+const hasClaude = (env) => !!String((env && env.ANTHROPIC_API_KEY) || "").trim();
+const claudeModels = (env, feature) => (feature === "chat" || feature === "tracker" || !feature
+  ? ["claude-haiku-5-5", "claude-sonnet-5-5"]
+  : [env.CLAUDE_MODEL, "claude-sonnet-5-5", "claude-haiku-5-5"]).filter((v, i, a) => v && a.indexOf(v) === i);
+async function callClaude(env, req) {
+  const toText = (c) => typeof c === "string" ? c : (Array.isArray(c) ? c.map((p) => p && p.text ? p.text : "").join("\n") : "");
+  // Claude needs turns that alternate and start with the user: merge neighbours with the same role
+  const messages = [];
+  for (const m of req.messages || []) {
+    const role = m.role === "assistant" ? "assistant" : "user", text = toText(m.content);
+    if (!text) continue;
+    if (messages.length && messages[messages.length - 1].role === role) messages[messages.length - 1].content += "\n\n" + text;
+    else messages.push({ role, content: text });
+  }
+  if (messages.length && messages[0].role !== "user") messages.unshift({ role: "user", content: "(conversation start)" });
+  if (!messages.length) return { fail: { status: 400, msg: "Empty request" } };
+  let system = toText(req.system);
+  if (req.json) system = (system ? system + "\n\n" : "") + "Reply with valid JSON only: no prose and no code fences.";
+  let last = null;
+  for (const model of claudeModels(env, req.feature)) {
+    const body = { model, max_tokens: Math.min(Math.max(Number(req.max_tokens) || 1024, 256), 16000), messages };
+    if (system) body.system = system;
+    let r, data;
+    try {
+      r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": String(env.ANTHROPIC_API_KEY).trim(), "anthropic-version": "2026-10-21" },
+        body: JSON.stringify(body)
+      });
+      data = await r.json().catch(() => ({}));
+    } catch (e) { last = { status: 502, msg: "Claude unreachable: " + (e && e.message || e) }; continue; }
+    if (r.ok) {
+      const text = (data.content || []).filter((b) => b && b.type === "text").map((b) => b.text || "").join("");
+      if (data.stop_reason === "refusal" || !text) { last = { status: 502, msg: `Claude returned no text (${data.stop_reason || "empty"})` }; continue; }
+      return { ok: json({ content: [{ type: "text", text }], model: data.model || model, stop_reason: data.stop_reason === "max_tokens" ? "max_tokens" : "end_turn", provider: "anthropic" }) };
+    }
+    const msg = (data.error && data.error.message) || `Claude error ${r.status}`;
+    last = { status: r.status, msg };
+    if (r.status === 401 || r.status === 403) return { fail: { status: 502, msg: "Claude key rejected (ANTHROPIC_API_KEY): " + msg } };   // a bad AI key is not the trainee's sign-in
+    if (r.status === 404 || r.status === 429 || r.status >= 500) continue;   // model unavailable, limited or busy: next model
+    return { fail: last };                                                      // a bad request won't improve on another model
+  }
+  return { fail: last || { status: 502, msg: "Claude unavailable" } };
+}
+// The AI route: Claude first (when its key is set), then the Gemini pool or the shared gateway.
+async function callAI(env, rawBody, user) {
+  let req; try { req = JSON.parse(rawBody); } catch (e) { return json({ error: "Invalid request" }, 400); }
+  let claudeFail = null;
+  if (hasClaude(env)) {
+    const c = await callClaude(env, req);
+    if (c.ok) return c.ok;
+    claudeFail = c.fail;
+    if (claudeFail.status === 400) return json({ error: { message: claudeFail.msg } }, 400);
+  }
+  if (hasGemini(env) || gatewayOn(env)) return await callGemini(env, rawBody, user);
+  if (claudeFail) return json({ error: { message: claudeFail.msg } }, claudeFail.status === 429 ? 429 : 502);
+  return json({ error: "No AI key is configured on this Worker. Add ANTHROPIC_API_KEY as a Secret in Cloudflare." }, 500);
+}
+
 async function callGemini(env, rawBody, user) {
   let req; try { req = JSON.parse(rawBody); } catch (e) { return json({ error: "Invalid request" }, 400); }
   if (gatewayOn(env)) return await viaGateway(env, req, user);
@@ -626,7 +689,7 @@ export default {
         const html = await page.text();
         const m = html.match(/APP_BUILD = "([^"]+)"/);
         const deployment = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || "unknown";
-        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nSessions signed with: ${env.SESSION_SECRET ? "SESSION_SECRET" : adminPass(env) ? "MASTER_ADMIN_PASSWORD (no SESSION_SECRET set: changing the password signs everyone out)" : "nothing (open mode)"}${env.PREVIOUS_SESSION_SECRET ? "; PREVIOUS_SESSION_SECRET renews trainee sessions signed before the change" : ""}\nAI provider: ${hasGemini(env) ? "Google Gemini (chat starts on " + geminiModels(env, "chat")[0] + ", grading and trainer tools on " + geminiModels(env, "grading")[0] + ")" : "none — add GEMINI_API_KEY"}\nAI key pool: ${geminiPool(env).map((n) => `${n}${geminiKeyNames(env).includes(n) ? "" : " (same key as another)"}${resting(n, "*") ? " (resting)" : ""}`).join(", ") || "no keys set"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nSessions signed with: ${env.SESSION_SECRET ? "SESSION_SECRET" : adminPass(env) ? "MASTER_ADMIN_PASSWORD (no SESSION_SECRET set: changing the password signs everyone out)" : "nothing (open mode)"}${env.PREVIOUS_SESSION_SECRET ? "; PREVIOUS_SESSION_SECRET renews trainee sessions signed before the change" : ""}\nAI provider: ${hasClaude(env) ? "Anthropic Claude (chat on " + claudeModels(env, "chat")[0] + ", grading on " + claudeModels(env, "grading")[0] + "), then " : ""}${hasGemini(env) ? "Google Gemini (chat starts on " + geminiModels(env, "chat")[0] + ", grading and trainer tools on " + geminiModels(env, "grading")[0] + ")" : "none — add GEMINI_API_KEY"}\nAI key pool: ${geminiPool(env).map((n) => `${n}${geminiKeyNames(env).includes(n) ? "" : " (same key as another)"}${resting(n, "*") ? " (resting)" : ""}`).join(", ") || "no keys set"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
       }
       if (!path.startsWith("/api/")) {
         const res = await env.ASSETS.fetch(request);
@@ -802,13 +865,13 @@ export default {
         // from this Worker's US placement with its key pool. Only with the shared AI_RELAY_SECRET.
         const given = request.headers.get("X-Relay-Key") || "";
         if (!env.AI_RELAY_SECRET || !safeEqual(given, env.AI_RELAY_SECRET)) return json({ error: "Not allowed" }, 403);
-        if (!hasGemini(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker." }, 500);
-        return await callGemini(env, await request.text(), tok && tok.id);
+        if (!hasClaude(env) && !hasGemini(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker." }, 500);
+        return await callAI(env, await request.text(), tok && tok.id);
       }
       if (path === "/api/claude" || path === "/api/ai") {
         const body = await request.text();
-        if (!hasGemini(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker. Add GEMINI_API_KEY as a Secret in Cloudflare." }, 500);
-        return await callGemini(env, body, tok && tok.id);
+        if (!hasClaude(env) && !hasGemini(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker. Add ANTHROPIC_API_KEY as a Secret in Cloudflare." }, 500);
+        return await callAI(env, body, tok && tok.id);
       }
 
       /* ---------- cohort ranking (first name + initial only) ---------- */
