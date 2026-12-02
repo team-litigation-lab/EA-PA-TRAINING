@@ -37,7 +37,7 @@ applyLabAttemptReset = window.applyLabAttemptReset = async function(rec){
   const r = await __apply.apply(this, arguments);
   return r || fresh;
 };
-showLabAttemptReset = window.showLabAttemptReset = async function(){
+window.showLabAttemptReset = async function(){
   state.labResetRenderPending = true;
   toast("🔁 Your trainer reset your Practice Lab: each exercise you already submitted can be submitted once more.");
 };

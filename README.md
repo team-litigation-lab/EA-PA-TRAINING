@@ -387,6 +387,10 @@ Every AI review in the Practice Labs (written labs, roleplay calls, intake calls
 - Each review names at least one point starting with "Elias's profile:". The report shows these in bold, under a "Graded against Elias Thorne's client profile" tag.
 - Day 2's checklist scoring doesn't use AI, so it isn't tagged.
 
+## The AI: Claude first, Gemini as the fallback
+
+Every AI feature (grading, the call and email simulators, chat, tracker reviews, trainer tools) calls `/api/claude` (or `/api/ai`) on the Worker, which sends it to **Anthropic Claude** when `ANTHROPIC_API_KEY` is set (also read as `ANTHROPIC_KEY`, `CLAUDE_API_KEY` or `CLAUDE_KEY`): chat and tracker reviews on `claude-haiku-5-5`, grading and trainer tools on `claude-sonnet-5-5` (`CLAUDE_MODEL`, if set, is grading's first choice). If Claude is busy, rate-limited or its key is refused, the same request goes to the Gemini pool below (or the shared gateway). `/version` shows the provider and which key it found. A refused AI key is reported as a 502 with its reason, never as a sign-in problem.
+
 ## AI relay for the Training Portal
 
 `worker.js` → `/api/ai-relay` lets the LSH Training Portal's LSH Sims (Call Sim, Calendaring, Email Replies) send their Gemini calls from this Worker's US placement, since Gemini refuses some regions the Portal's Pages Functions run in (e.g. Hong Kong). It takes the same body as `/api/claude` (plus `json` and `temperature`) and uses this Worker's key pool. It only answers requests carrying `X-Relay-Key` equal to the secret **`AI_RELAY_SECRET`**; set the same value on the Portal's Pages project (see Training-Portal `SIMULATORS.md`). Without the secret the endpoint returns 403.

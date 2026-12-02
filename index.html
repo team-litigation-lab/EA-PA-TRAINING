@@ -4193,13 +4193,13 @@ async function applyAdminUnlocks(rec){
   state.labResetRenderPending = true;
   await renderLabResetIfSafe();
 }
-// Show a reset on the open page right away: re-render unless the trainee is typing
-// or has a pop-up open, in which case the next live tick re-renders.
 async function showLabAttemptReset(){
   state.labResetRenderPending = true;
   toast(`🔁 Your trainer reset your Practice Lab attempts — you have ${LAB_ATTEMPT_CAP} repeats per day again.`);
   await renderLabResetIfSafe();
 }
+// Show a reset on the open page right away: re-render unless the trainee is typing
+// or has a pop-up open, in which case the next live tick re-renders.
 async function renderLabResetIfSafe(){
   if(!state.labResetRenderPending || isTyping() || document.querySelector(".overlay")) return;
   if(typeof VoiceCall!=="undefined" && VoiceCall.active) return;
@@ -4352,8 +4352,8 @@ async function callAITextOnce(prompt, maxTokens, timeoutMs, feature){
   try{
     const response = await fetch("/api/claude", {
       method:"POST", headers:authHeaders(),
-      // feature picks the model on the Worker (chat starts on Flash-Lite); every feature shares the Worker's Gemini key pool
-      body: JSON.stringify({ model:"gemini", feature: feature||"", max_tokens:maxTokens||600, messages:[{role:"user", content:prompt}] }),
+      // feature picks the model on the Worker (chat on Claude Haiku, grading on Claude Sonnet; Gemini is the fallback)
+      body: JSON.stringify({ feature: feature||"", max_tokens:maxTokens||600, messages:[{role:"user", content:prompt}] }),
       signal: controller.signal
     });
     if(!response.ok){
@@ -4796,7 +4796,7 @@ function renderFacilitatorGuide(){
       <ul>
         <li><b>Secure mode:</b> once <code>MASTER_ADMIN_PASSWORD</code> is set on the Worker, the admin password is checked on the server, every request needs a signed session, trainees can only read and change their own records (never approval or attempt resets), and the AI can only be used by signed-in users. Admin shows a red warning while this is off.</li>
         <li><b>Which version is live?</b> The footer shows the build number. If a fix "doesn't work", check the build first — a renamed download (e.g. <i>index (1).html</i>) is the usual cause.</li>
-        <li><b>AI features failing?</b> Every AI button shows the real reason. "Key isn't set / invalid" means <code>GEMINI_API_KEY</code> needs setting on the Worker (Cloudflare → Workers &amp; Pages → ea-pa-training → Settings → Variables and Secrets).</li>
+        <li><b>AI features failing?</b> Every AI button shows the real reason. "Key isn't set / invalid" means <code>ANTHROPIC_API_KEY</code> (Claude, the main AI) or the <code>GEMINI_API_KEY</code> backup needs setting on the Worker (Cloudflare → Workers &amp; Pages → ea-pa-training → Settings → Variables and Secrets).</li>
         <li><b>Revoke</b> deletes a trainee's record and saved progress; invalid names/batches are cleaned automatically.</li>
       </ul>
     </div>
@@ -4882,8 +4882,6 @@ function renderClientProfile(){
     </div>
   `;
 }
-
-
 function renderTopbar(){
   let views = [["dashboard","Dashboard"],["tasks","🎲 Tasks"],["clientprofile","Client Profile"],["practice","Practice Lab"],["crisisroleplay","🔥 Live Roleplay"],["notes","My Notes"],["handouts","Handouts"]];
   if(state.isAdmin){
@@ -4910,6 +4908,8 @@ function renderTopbar(){
     </div>
   </div>`;
 }
+
+
 
 
 /* ============================================================
@@ -6297,15 +6297,6 @@ function showDayTopics(dayId){
   document.body.appendChild(overlay);
 }
 window.showDayTopics = showDayTopics;
-function scrollToModule(id){
-  state.view = "dashboard";
-  render();
-  setTimeout(()=>{
-    const el = document.getElementById("module-"+id);
-    if(el) el.scrollIntoView({behavior:"smooth", block:"center"});
-  }, 30);
-}
-window.scrollToModule = scrollToModule;
 /* Where a trainee should land when they come back to a day: the slide they
    were last on, falling back to the furthest slide they've reached. */
 /* Topics grouped by their "section" (Day 3 so far): [{section, items:[{l, i}]}], or null when the day has none. */
@@ -6758,12 +6749,6 @@ window.addEventListener("storage", (e)=>{
   if(key==="notes" && state.view==="notes" && !(typeof isTyping==="function" && isTyping())) render();
 });
 Object.assign(window, {openRouteInNewTab});
-function resumeLabel(){
-  const lv = state.lastView; if(!lv) return "";
-  if(lv.view==="day" && lv.dayId){ const idx = resumeSlideFor(lv.dayId); const d = DAYS.find(x=>x.id===lv.dayId); const sl = buildDaySlides(d)[idx]; return `Day ${lv.dayId} · ${sl ? daySlideTitle(d, sl) : "Lesson"}`; }
-  if(lv.view==="tool" && lv.toolId){ const t = PRACTICE_TOOLS.find(x=>x.id===lv.toolId); return t ? `Practice Lab · ${t.title}` : ""; }
-  return "";
-}
 function resumeWhereLeftOff(saved){
   const lv = saved || state.lastView; state.resumePending = false; if(!lv) return;
   if(lv.view==="day" && lv.dayId){ goto("day", lv.dayId); return; }
@@ -7936,41 +7921,6 @@ document.addEventListener("keydown", (e)=>{
   if(e.key==="ArrowRight" || e.key==="PageDown"){ e.preventDefault(); nextSlide(); }
   else if(e.key==="ArrowLeft" || e.key==="PageUp"){ e.preventDefault(); prevSlide(); }
 });
-function goToSlide(i){
-  state.slideDir = i>(state.lessonSlide||0) ? "next" : "prev";
-  state.lessonSlide = i;
-  refreshLessonSlide();
-}
-window.goToSlide = goToSlide;
-function nextSlide(){
-  const d = DAYS.find(x=>x.id===state.dayId);
-  const slides = buildDaySlides(d);
-  const nextIdx = (state.lessonSlide||0)+1;
-  if(nextIdx <= slides.length-1){
-    state.slideDir = "next";
-    state.maxSlideReached = Math.max(state.maxSlideReached||0, nextIdx);
-    state.slideProgress = state.slideProgress || {};
-    state.slideProgress[state.dayId] = state.maxSlideReached;
-    storeSet("slide-progress", state.slideProgress);
-    state.lessonSlide = nextIdx;
-    refreshLessonSlide();
-  }
-}
-window.nextSlide = nextSlide;
-function goToKnowledgeCheckWithInterstitial(){
-  state.dayViewMode = "knowledgeCheck";
-  render();
-  window.scrollTo({top:0, behavior:"smooth"});
-}
-window.goToKnowledgeCheckWithInterstitial = goToKnowledgeCheckWithInterstitial;
-function prevSlide(){
-  if((state.lessonSlide||0) > 0){
-    state.slideDir = "prev";
-    state.lessonSlide = (state.lessonSlide||0)-1;
-    refreshLessonSlide();
-  }
-}
-window.prevSlide = prevSlide;
 function decorateCallouts(root){
   (root||document).querySelectorAll(".lesson-card .callout-title, .lesson-card .mindset-title, .lesson-card [class*='callout'] b:first-child, .lesson-card [class*='callout'] .fp-label").forEach(el=>{
     if(el.dataset.vis) return; const chips = renderCalloutFlow(el.textContent); if(chips){ el.dataset.vis = "1"; el.insertAdjacentHTML("afterend", chips); }
@@ -8843,8 +8793,8 @@ function friendlyAiError(e){
   if(/401|sign-in required|unauthor/i.test(m)) return (state.isAdmin || state.view==="admin") ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
   if(/Claude key rejected|ANTHROPIC_API_KEY/i.test(m)) return "The Anthropic (Claude) API key on the server was refused — replace ANTHROPIC_API_KEY in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
   if(/AI service error 403/i.test(m) && !/gemini|claude|model|api key/i.test(m)) return "The server refused this request for your account type. Sign out and back in, then try again.";
-  if(/GEMINI_API_KEY|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add GEMINI_API_KEY (free, from Google AI Studio) as a Secret in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
-  if(/credit|billing|balance/i.test(m)) return "The Gemini account has hit its quota or billing limit — check Google AI Studio, then retry.";
+  if(/GEMINI_API_KEY|ANTHROPIC_API_KEY is not set|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add ANTHROPIC_API_KEY (Claude) as a Secret in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
+  if(/credit|billing|balance/i.test(m)) return "The AI account has hit its quota or billing limit — check the Anthropic Console (or Google AI Studio for the Gemini backup), then retry.";
   if(/429|rate limit/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/overloaded|529|503/i.test(m)) return "The AI service is busy right now. Try again in a minute.";
   if(/timed out|abort/i.test(m)) return "The review took too long to respond — try again (long scripts can take up to a minute).";
@@ -9230,10 +9180,10 @@ function retainScoreAndAdvance(){
   }
 }
 window.retainScoreAndAdvance = retainScoreAndAdvance;
-
 function renderLabAttemptBanner(dayId) {
   return ""; // Returns empty string so no banner is rendered
 }
+
 
 function refreshLabAttemptBanners() {
   document.querySelectorAll(".lab-attempt-banner").forEach(el => {
@@ -13088,7 +13038,6 @@ function renderAdminTraineeFeedback(){
     </div>
     ${items.length ? items.map(tfbItemCard).join("") : `<div class="empty-note">No feedback ${all.length?"matches these filters":"yet — trainees can send it from the 💬 Feedback button or after each Knowledge Check"}.</div>`}`;
 }
-
 function renderAdminSOP(){
   const day = state.sopDay || 1;
   const d = sopForDay(day);
@@ -13151,6 +13100,7 @@ function renderSopSection(s){
       ${body}
     </div>`;
 }
+
 
 function renderAdmin(){
   if(!state.isAdmin){
@@ -13284,7 +13234,6 @@ function batchMembers(k){ return (state.adminData||[]).filter(r=>batchKey(r)===k
 function batchFeedback(k){ return ((state.tfbAdmin||{}).items||[]).filter(x=>(cleanBatch(x.batch)||NO_BATCH)===k); }
 function openBatchFolder(k, sub){ state.batchFolder = k; state.batchSub = sub || state.batchSub || "registry"; render(); }
 Object.assign(window, {openBatchFolder});
-
 function renderAdminBatchFolders(){
   if(state.adminLoading || !state.adminData){
     return `<div class="card" style="padding:40px;text-align:center;color:var(--ink-soft);">Loading trainee ledger…</div>`;
@@ -13318,6 +13267,7 @@ function renderAdminBatchFolders(){
       <span class="bf-meta">${done}% avg completion · ${state.tfbAdmin&&!state.tfbAdmin.loading ? `${fb} feedback` : "feedback…"}</span>
     </button>`; }).join("")}</div>`;
 }
+
 /* A batch folder is file management only: the batch's records, its downloads and Archive / Restore.
    Scores, rankings, feedback and activity live on 🏅 Scorecard (pick the batch there, archived ones included);
    an archived batch keeps every score with it, so the Scorecard and the downloads still show them. */
@@ -14243,8 +14193,6 @@ function setAdminSearch(v){ state.adminSearch=v; refreshAdminRows(); }
 window.setAdminSearch = setAdminSearch;
 function setAdminSort(v){ state.adminSort=v; refreshAdminRows(); }
 window.setAdminSort = setAdminSort;
-function setAdminBatchFilter(v){ state.adminBatchFilter=v; render(); }
-window.setAdminBatchFilter = setAdminBatchFilter;
 
 
 /* ============================================================
@@ -14657,8 +14605,8 @@ async function runPool(items, worker, limit, onProgress){
 function studioResultMessage(what, res){
   if(!res.failed) return `✅ ${res.ok} ${what} drafted — review them below, then publish.`;
   const why = String(res.errors[0] || "unknown error").replace(/[.\s]+$/,"");
-  const hint = /x-api-key|API key not valid/i.test(why) ? " The AI key on the server looks invalid — check GEMINI_API_KEY in Cloudflare."
-    : /GEMINI_API_KEY|No AI key|not configured/i.test(why) ? " No AI key is set on the server — add GEMINI_API_KEY in Cloudflare."
+  const hint = /x-api-key|API key not valid/i.test(why) ? " The AI key on the server looks invalid — check ANTHROPIC_API_KEY (or the GEMINI_API_KEY backup) in Cloudflare."
+    : /GEMINI_API_KEY|No AI key|not configured/i.test(why) ? " No AI key is set on the server — add ANTHROPIC_API_KEY in Cloudflare."
     : /401|sign-in/i.test(why) ? " Your admin sign-in expired — sign in to Admin again."
     : /429|rate/i.test(why) ? " The AI service is rate-limiting — wait a minute and run it again; finished items are kept."
     : /timed out/i.test(why) ? " Some requests were slow — run it again to finish the rest; finished items are kept."
@@ -14743,12 +14691,12 @@ async function studioSetExtraStatus(dayId, idx, status){
   else list[idx].status = status;
   await studioSave("extralessons:day"+dayId, {lessons:list}); mergeExtraLessons(d); render();
 }
-
-/* extraquiz:day<N> = {questions:[{q,opts,a,r,forLesson,status}]} — published ones join the day's Knowledge Check */
 function mergeExtraQuiz(d){
   d.quiz = d.quiz.filter(q=>!q.__extra);
   ((state.extraQuiz||{})[d.id]||[]).filter(q=>q.status==="published").forEach(q=>d.quiz.push(Object.assign({}, q, {__extra:true})));
 }
+
+/* extraquiz:day<N> = {questions:[{q,opts,a,r,forLesson,status}]} — published ones join the day's Knowledge Check */
 function quizPrompt(d, l){
   const {principles, steps, pitfalls} = lessonParts(l);
   return `${studioContext(d)}
@@ -14872,8 +14820,6 @@ function renderAdminStudio(){
 
 function setAdminTab(t){ state.adminTab=t; render(); }
 window.setAdminTab = setAdminTab;
-function setSopDay(d){ state.sopDay=d; render(); }
-window.setSopDay = setSopDay;
 async function confirmArchiveBatch(batch){
   const members = state.adminData.filter(r=>batchKey(r)===batch && !r.archived);
   if(!members.length){ toast("Nothing to archive in this batch."); return; }
@@ -15443,7 +15389,6 @@ window.downloadEmailSimPdf = downloadEmailSimPdf;
 
 const IZ_QUAD_LABELS = {"1":"Urgent & Important", "2":"Important, Not Urgent", "3":"Urgent, Not Important", "4":"Neither"};
 const IZ_QUAD_TAGS = {"1":"Do", "2":"Schedule", "3":"Delegate", "4":"Delete/Defer"};
-
 function renderInboxZeroSection(){
   const iz = toolState.iz || {inbox:[], placements:{}};
   const hasInbox = iz.inbox.length > 0;
@@ -15480,6 +15425,7 @@ function renderInboxZeroSection(){
   `;
 }
 
+
 const IZ_SIMULATE_FIRST_FAILURE = false; // set true to re-enable the deliberate "tool failure" training moment
 // Day 2's Eisenhower inbox when AI is off (DAY2_CHECKLIST_SCORING). q: 1 Do, 2 Schedule, 3 Delegate, 4 Delete.
 const IZ_FIXED_INBOX = [
@@ -15500,71 +15446,6 @@ const IZ_FIXED_INBOX = [
   {q:"4", from:"Networking Hub <invite@networkinghub.io>", subject:"You're invited: virtual mixer for professionals", preview:"Join 300 professionals for a virtual mixer next Tuesday evening."},
   {q:"4", from:"Cloud Storage <no-reply@cloudbox.com>", subject:"Your storage is 80% full — upgrade today", preview:"Upgrade your personal plan to get 2 TB more space."}
 ];
-async function izGenerateInbox(){
-  const btn = document.getElementById("izGenBtn");
-  const status = document.getElementById("izGenStatus");
-  btn.disabled = true;
-  status.textContent = "Generating… (about 15–30 seconds)";
-  if(IZ_SIMULATE_FIRST_FAILURE && !toolState.iz.hasSimulatedFailure){
-    toolState.iz.hasSimulatedFailure = true;
-    await new Promise(r=>setTimeout(r, 700));
-    status.textContent = "Couldn't generate — check your connection and try again.";
-    btn.disabled = false;
-    return;
-  }
-  // Five themed batches of 5 run in parallel: each finishes quickly, and one
-  // slow or malformed batch no longer sinks the whole inbox.
-  const themes = [
-    "client matters and court/arbitration deadlines — include at least one genuine emergency tied to the Meridian Dynamics arbitration",
-    "scheduling: overlapping meeting requests, calendar conflicts, reschedules, and travel changes",
-    "internal firm operations: partners, associates, billing, finance approvals, HR and IT",
-    "family and household logistics, personal appointments, and one media or PR inquiry",
-    "vendors, newsletters, event invitations, subscriptions, and other low-priority noise"
-  ];
-  const makePrompt = (theme)=>`You are generating part of a training inbox for an Executive Assistant training simulation. The EA works for Elias Thorne (Managing Owner & CEO, Thorne & Partners Law Group).
-
-CLIENT CONTEXT:
-${CLIENT_DOSSIER_MD}
-
-Generate EXACTLY 5 realistic, varied emails for this theme: ${theme}. They landed while he was offline overnight on a red-eye. Vary sender, tone, and urgency; invent plausible names, firms, and specifics.
-
-For EACH email, privately classify the Eisenhower quadrant from the EA's perspective: "1" = Urgent & Important (Do), "2" = Important Not Urgent (Schedule), "3" = Urgent Not Important (Delegate), "4" = Neither (Delete/Defer).
-
-Return ONLY a JSON array of exactly 5 objects — no preamble, no markdown fences. Each object:
-{"from":"Name <email>", "subject":"...", "preview":"one sentence preview", "idealQuadrant":"1"}`;
-  if(DAY2_CHECKLIST_SCORING){
-    const emails = IZ_FIXED_INBOX.slice();
-    for(let i=emails.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [emails[i],emails[j]]=[emails[j],emails[i]]; }
-    toolState.iz.inbox = emails.map((e,i)=>({id:"m"+i, from:e.from, subject:e.subject, preview:e.preview, idealQuadrant:e.q}));
-    toolState.iz.placements = {};
-    status.textContent = `${toolState.iz.inbox.length} emails in the inbox.`;
-    btn.textContent = "Shuffle Inbox"; btn.disabled = false;
-    document.getElementById("izSortCard").style.display = "block";
-    izRenderBoard();
-    return;
-  }
-  try{
-    const results = [];
-    for(let k=0;k<themes.length;k+=2){ results.push(...await Promise.allSettled(themes.slice(k,k+2).map(t=>callAIJson(makePrompt(t), 1400, 60000, "chat")))); }
-    const emails = results.filter(x=>x.status==="fulfilled" && Array.isArray(x.value)).flatMap(x=>x.value);
-    if(emails.length < 10) throw new Error("only "+emails.length+" emails returned");
-    // shuffle so themes are mixed like a real inbox
-    for(let i=emails.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [emails[i],emails[j]]=[emails[j],emails[i]]; }
-    toolState.iz.inbox = emails.slice(0,25).map((e,i)=>({id:"m"+i, from:e.from||"Unknown", subject:e.subject||"(no subject)", preview:e.preview||"", idealQuadrant:String(e.idealQuadrant||"4").replace(/[^1-4]/g,"")||"4"}));
-    toolState.iz.placements = {};
-    const failed = results.filter(x=>x.status!=="fulfilled").length;
-    status.textContent = `${toolState.iz.inbox.length} emails generated.` + (failed ? ` (${failed} batch${failed>1?"es":""} timed out — the inbox is a little smaller, that's fine.)` : "");
-    btn.textContent = "Regenerate Inbox";
-    document.getElementById("izSortCard").style.display = "block";
-    izRenderBoard();
-  }catch(e){
-    console.error("Inbox generation failed:", e);
-    status.textContent = /timed out/i.test(e.message||"") ? "The service is responding slowly — please try again in a moment." : "Couldn't generate the inbox — please try again. If it keeps failing, let your trainer know.";
-  }finally{
-    btn.disabled = false;
-  }
-}
-window.izGenerateInbox = izGenerateInbox;
 
 function izCardHtml(e){
   const at = (toolState.iz && toolState.iz.placements || {})[e.id];
@@ -15604,32 +15485,6 @@ function izDropInto(ev, q){
 }
 window.izDropInto = izDropInto;
 
-async function izSubmitSort(){
-  const { inbox, placements } = toolState.iz;
-  const total = inbox.length;
-  const sorted = Object.keys(placements).length;
-  if(sorted < total){ toast(`Sort all ${total} emails first (${total-sorted} remaining).`); return; }
-  let correct = 0;
-  inbox.forEach(e=>{ if(placements[e.id]===e.idealQuadrant) correct++; });
-  const score = Math.round((correct/total)*100);
-  const el = document.getElementById("izSortResult");
-  const mismatches = inbox.filter(e=>placements[e.id]!==e.idealQuadrant);
-  el.innerHTML = `
-    <div class="iz-score-banner">
-      <div class="iz-score-num">${score}%</div>
-      <div><b>${correct} / ${total} matched expert triage</b><div class="iz-score-note">A mismatch isn't automatically wrong — the point is defensible judgment. Review any surprises below.</div></div>
-    </div>
-    <div style="margin-top:12px;">
-      ${mismatches.length ? mismatches.map(e=>`
-        <div class="iz-mismatch-row">
-          <div class="iz-subj">${esc(e.subject)}</div>
-          <div class="iz-preview">You placed: <b>${esc(IZ_QUAD_LABELS[placements[e.id]])}</b> &middot; Expert triage: <b>${esc(IZ_QUAD_LABELS[e.idealQuadrant])}</b></div>
-        </div>`).join("") : `<p class="iz-empty">Perfect match on every email.</p>`}
-    </div>`;
-  await bumpPracticeProgress("forcemultiplier2", score);
-  if(score===100) burstConfetti();
-}
-window.izSubmitSort = izSubmitSort;
 
 /* ============================================================
    LIVE CRISIS ROLEPLAY (generalized)
@@ -18302,8 +18157,8 @@ console.info("LSH EA/PA portal build", APP_BUILD);
 let busyDepth = 0;
 function showActionError(e, label){
   const msg = (e && e.message) || String(e||"Unknown error");
-  const friendly = /GEMINI_API_KEY|No AI key|not configured/i.test(msg) ? "No AI key is set on the server (add GEMINI_API_KEY in Cloudflare)."
-    : /x-api-key|API key not valid/i.test(msg) ? "The AI key on the server is invalid (GEMINI_API_KEY)."
+  const friendly = /GEMINI_API_KEY|No AI key|not configured/i.test(msg) ? "No AI key is set on the server (add ANTHROPIC_API_KEY in Cloudflare)."
+    : /x-api-key|API key not valid/i.test(msg) ? "The AI key on the server is invalid (ANTHROPIC_API_KEY, or the GEMINI_API_KEY backup)."
     : /quota|RESOURCE_EXHAUSTED|free tier/i.test(msg) ? "AI generation limit reached. Try again in a minute."
     : /401|sign-in/i.test(msg) ? "Your admin sign-in expired — click 🛡 Admin and sign in again."
     : /429|rate/i.test(msg) ? "AI generation limit reached. Try again in a minute."
@@ -18360,7 +18215,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/days/day9/scripts.js?v=4"></script>
 <script src="/js/days/day10/notes.js?v=2"></script>
 <script src="/js/days/day10/scripts.js?v=2"></script>
-<script src="/js/eapa-updates.js?v=gold-7"></script>
+<script src="/js/eapa-updates.js?v=gold-8"></script>
 <!-- ⧉ Side by side: the lesson notes, the day's handout or a Portal tool beside the slide, on every day -->
 <script src="/js/eapa-toolframe.js?v=1"></script>
 <script src="/js/portal-link.js?v=3"></script>
@@ -18372,7 +18227,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-compliance-monitor.js?v=2"></script>
 <script src="/js/eapa-cm-scorecard.js?v=14"></script>
 <script src="/js/eapa-admin-shell.js?v=12"></script>
-<script src="/js/eapa-attempt-reset.js?v=1"></script>
+<script src="/js/eapa-attempt-reset.js?v=2"></script>
 <!-- 🧭 Blueprints: the Trainer blueprint (blueprint-content.js) and the Trainee blueprint (Orientation, /blueprint.pdf) rebuilt after every deploy -->
 <script src="/js/blueprint-content.js?v=3"></script>
 <script src="/js/lsh-blueprint-course.js?v=2"></script>
@@ -18400,7 +18255,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-act-habit.js?v=1"></script>
 <script src="/js/eapa-deck-lab.js?v=9"></script>
 <!-- ✍️ The Knowledge Check, the Standard way: 20 questions, bigger and clearer, its buttons in one footer bar -->
-<script src="/js/eapa-kc-standard.js?v=2"></script>
+<script src="/js/eapa-kc-standard.js?v=3"></script>
 <!-- 🗺 The day's roadmap: ⌂ Roadmap opens the day's agenda, each section a way into the deck -->
 <script src="/js/eapa-roadmap.js?v=2"></script>
 <!-- 🔠 The lesson deck's type, the Case Management / Foundational way: body text 16px+ on a laptop, labels you can read -->
@@ -18408,7 +18263,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-footer.js?v=1"></script>
 <script src="/js/lsh-hero-logo.js?v=2"></script>
 <!-- 🎯 One try, Pass or Fail: every Practice Lab exercise and Knowledge Check is taken once (js/eapa-one-try.js) -->
-<script src="/js/eapa-one-try.js?v=1"></script>
+<script src="/js/eapa-one-try.js?v=2"></script>
 <!-- 🔠 Skill-building activity type, the standard: bigger and bolder in every Practice Lab activity; the tool cards line up (js/eapa-lab-type.js) -->
 <script src="/js/eapa-lab-type.js?v=1"></script>
 <!-- 📧💬📞 Every Practice Lab activity opens with the task as Elias sent it: email, text or call, then ACT and BLUF (js/eapa-eli-tasks.js) -->

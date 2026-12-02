@@ -392,9 +392,8 @@ async function traineeWrite(env, tok, key, value) {
   return "Not allowed";
 }
 
-/* ---------- Google Gemini (free tier) ----------
-   Gemini is the only reviewer. The portal sends a simple
-   {messages, system, max_tokens} request; this translates it to Gemini's
+/* ---------- Google Gemini (free tier): the fallback after Claude (see callAI) ----------
+   The portal sends a simple {messages, system, max_tokens} request; this translates it to Gemini's
    generateContent and the reply back. Models: see geminiModels (chat starts on Flash-Lite),
    each falling back to the next model, then the next key, if busy or unavailable. */
 // Every AI feature (chat, grading, tracker notes review, trainer tools) shares one pool of keys.
