@@ -26,7 +26,8 @@
     reviews:{icon:"★", name:"Reviews",         tools:["All reviews ▾","Respond","Flag"], side:null},
     social: {icon:"◎", name:"Social Studio",   tools:["Compose","Calendar","Analytics","Assets"], side:["Instagram","LinkedIn","X","Facebook"]},
     phone:  {icon:"📞", name:"Front Desk",     tools:["Call log","Transfer","Hold","Notes"], side:["Incoming","Missed","Voicemail","Directory"]},
-    viewer: {icon:"📑", name:"Document Viewer", tools:["◀","Page 1 of 1","▶","🔍 Zoom","Annotate"], side:null}
+    viewer: {icon:"📑", name:"Document Viewer", tools:["◀","Page 1 of 1","▶","🔍 Zoom","Annotate"], side:null},
+    risk:   {icon:"⚠", name:"Risk Register",   tools:["＋ New risk","Owner ▾","Review date ▾","Export"], side:["All risks","Thorne household","Properties","Policies","Staff & vendors"]}
   };
   // which app each activity happens in: "<tool id>:<activity label>" → [app, window title, extra]
   const PARTS = {
@@ -51,7 +52,10 @@
     "coldcalling4:Prioritize the Day": ["tasks", "Monday · 8:30 AM", {second:["mail", "Re: Summary of the 40-page brief", {to:"Partner", from:"Office of Elias Thorne"}]}],
     "coldcalling4:Prospect Call Log": ["crm", "Activities · call log"],
     "coldcalling4:Lead Generation Practice": ["crm", "Leads · Data Privacy practice"],
+    "coldcalling4:Live Intake Call Simulator": ["phone", "Intake line · new callers"],
     "coldcalling4:Email Outreach Simulator": ["mail", "New outreach email", {from:"Office of Elias Thorne"}],
+    "insurance5:Classify the Risk": ["risk", "Thorne household · sort by category"],
+    "insurance5:Match the Strategy": ["risk", "Thorne household · treatment plan"],
     "insurance5:Home Binder": ["docs", "Thorne Household — Home Binder", {doc:true}],
     "projectcompliance6:Compliance Risk": ["portal", "Licenses & registrations · Thorne & Partners Law Group"],
     "projectcompliance6:Operational Warning Signs": ["dash", "Trial team · KPI dashboard"],
@@ -80,6 +84,10 @@
     "socialmedia10:Brand Kit": ["social", "Assets · brand kit"],
     "socialmedia10:Marketing Plan": ["docs", "Marketing plan — next quarter", {doc:true}]
   };
+
+  // every lab's ⚡ Crisis Roleplay: the conflicting party writes in, live, in the messaging app
+  ["calendar","coldcalling4","insurance5","projectcompliance6","financial","accessincident8","compliance9","socialmedia10"]
+    .forEach(id => { PARTS[id + ":Crisis Roleplay"] = PARTS[id + ":Crisis Roleplay"] || ["chat", "Live crisis · respond as the EA"]; });
 
   const e = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   function frame(kind, title, extra){
@@ -187,6 +195,7 @@
 .app-dash{--aw:#4B3FA8;--aw-soft:#ECEAFB;} .app-ai{--aw:#262B45;--aw-soft:#EEF0F6;} .app-chat{--aw:#5B3D99;--aw-soft:#EFE9FA;}
 .app-crm{--aw:#A34E14;--aw-soft:#FBEDE2;} .app-form{--aw:#6B3FA0;--aw-soft:#F1EAFA;} .app-reviews{--aw:#9B3A30;--aw-soft:#F8E8E5;}
 .app-social{--aw:#B0306A;--aw-soft:#FBE7F0;} .app-phone{--aw:#1F6F78;--aw-soft:#E3F2F3;} .app-viewer{--aw:#4A4F66;--aw-soft:#EEF0F6;}
+.app-risk{--aw:#8A4B0F;--aw-soft:#FBF0E3;}
 
 /* a document editor: a page on a grey desk, its fields read as the page */
 .app-doc .aw-main{background:#E9ECF2;}
