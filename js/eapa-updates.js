@@ -2287,16 +2287,16 @@ window.afterRender = function(){
    so it always matches what trainees see. Clock times follow a start time the
    trainer picks. Never shown in Present mode. */
 const SOP_LAB_ACTIVITIES = {
-  dossier1:["ACT Email","Client Dossier","Preference Trackers","Gatekeeping Practice"],
-  forcemultiplier2:["ACT Email","Anticipate the Real Need","Prompt Engineering","The Full Scenario","Inbox Triage"],
-  calendar:["ACT Email","Calendar Conflict Resolver","Daily Briefing Prompt","Proactive EA Tasks","Travel & the Trip That Breaks","Crisis Roleplay"],
-  coldcalling4:["ACT Email","Prioritize the Day","Prospect Call Log","Lead Generation Practice","Live Intake Call Simulator","Email Outreach Simulator","Crisis Roleplay"],
-  insurance5:["ACT Email","Classify the Risk","Match the Strategy","Home Binder","Crisis Roleplay"],
-  projectcompliance6:["ACT Email","Compliance Risk","Operational Warning Signs","Recovery Memo","Crisis Roleplay","Compliance Audit Simulation","Florida Satellite Office"],
-  financial:["ACT Email","Trust Ledger Reconciliation","Invoice & Bill Audit","Invoice Follow-Up","Attention to Detail Test","Crisis Roleplay"],
-  accessincident8:["ACT Email","Least-Privilege Access Audit","Verify Before You Disclose","Contain the Leak","The Firm Is Exposed — Size It","Recommendation & Action Plan","The Client Conversation","Crisis Roleplay"],
-  compliance9:["ACT Email","Event Invite & Registration Form","Event Follow-Up","Meeting Notes & Action Items","CLE Compliance Dashboard","Negative Review Response","Awards Tracker","Crisis Roleplay"],
-  socialmedia10:["ACT Email","Engagement Rate","Version Matching","Campaign Math","Brand Kit","Marketing Plan","Crisis Roleplay"]
+  dossier1:["ACT Email","Client Dossier","Preference Trackers","Gatekeeping Practice","Live Simulation"],
+  forcemultiplier2:["ACT Email","Anticipate the Real Need","Prompt Engineering","The Full Scenario","Inbox Triage","Live Simulation"],
+  calendar:["ACT Email","Calendar Conflict Resolver","Daily Briefing Prompt","Proactive EA Tasks","Travel & the Trip That Breaks","Crisis Roleplay","Live Simulation"],
+  coldcalling4:["ACT Email","Prioritize the Day","Prospect Call Log","Lead Generation Practice","Live Intake Call Simulator","Email Outreach Simulator","Crisis Roleplay","Live Simulation"],
+  insurance5:["ACT Email","Classify the Risk","Match the Strategy","Home Binder","Crisis Roleplay","Live Simulation"],
+  projectcompliance6:["ACT Email","Compliance Risk","Operational Warning Signs","Recovery Memo","Crisis Roleplay","Compliance Audit Simulation","Florida Satellite Office","Live Simulation"],
+  financial:["ACT Email","Trust Ledger Reconciliation","Invoice & Bill Audit","Invoice Follow-Up","Attention to Detail Test","Crisis Roleplay","Live Simulation"],
+  accessincident8:["ACT Email","Least-Privilege Access Audit","Verify Before You Disclose","Contain the Leak","The Firm Is Exposed — Size It","Recommendation & Action Plan","The Client Conversation","Crisis Roleplay","Live Simulation"],
+  compliance9:["ACT Email","Event Invite & Registration Form","Event Follow-Up","Meeting Notes & Action Items","CLE Compliance Dashboard","Negative Review Response","Awards Tracker","Crisis Roleplay","Live Simulation"],
+  socialmedia10:["ACT Email","Engagement Rate","Version Matching","Campaign Math","Brand Kit","Marketing Plan","Crisis Roleplay","Live Simulation"]
 };
 (function(){ const s = document.createElement("style"); s.id = "eapa-sop-flow"; s.textContent = `
 .sopf{padding:22px 26px;margin-bottom:16px;border-top:6px solid var(--orange);}
