@@ -15,7 +15,7 @@ const ACTIONS = {
   reviewD1ActEmail: [1, "ACT Email"], reviewD1DossierAI: [1, "Client Dossier"],
   runFm2Prompt: [2, "Prompt Engineering"], reviewFm2Plan: [2, "The Full Scenario"], finishEmailSim: [2, "Inbox Triage"],
   submitCalendar: [3, "Calendar Conflict Resolver"], checkCalendarPrompt: [3, "Daily Briefing Prompt"],
-  generateProactiveTasks: [3, "Proactive EA Tasks (generated)"], proactiveTaskList: [3, "Proactive EA Tasks"], reviewTripCrisis: [3, "Travel & the Trip That Breaks"],
+  generateProactiveTasks: [3, "Proactive EA Tasks (generated)"], proactiveTaskList: [3, "Proactive EA Tasks"], reviewTripCrisis: [3, "Travel & the Trip That Breaks"], bookingDesk: [3, "Booking Desk"],
   tmPushback: [4, "Prioritize the Day"], reviewOutboundCalls: [4, "Prospect Call Log"], reviewLeadGenPlan: [4, "Lead Generation Practice"],
   endIntakeCallDebrief: [4, "Live Intake Call Simulator"], emailOutreachSim: [4, "Email Outreach Simulator"],
   reviewI5Binder: [5, "Home Binder"],

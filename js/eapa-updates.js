@@ -2289,7 +2289,7 @@ window.afterRender = function(){
 const SOP_LAB_ACTIVITIES = {
   dossier1:["ACT Email","Client Dossier","Preference Trackers","Gatekeeping Practice","Live Simulation"],
   forcemultiplier2:["ACT Email","Anticipate the Real Need","Prompt Engineering","The Full Scenario","Inbox Triage","Live Simulation"],
-  calendar:["ACT Email","Calendar Conflict Resolver","Daily Briefing Prompt","Proactive EA Tasks","Travel & the Trip That Breaks","Crisis Roleplay","Live Simulation"],
+  calendar:["ACT Email","Calendar Conflict Resolver","Daily Briefing Prompt","Proactive EA Tasks","Travel & the Trip That Breaks","Booking Desk","Crisis Roleplay","Live Simulation"],
   coldcalling4:["ACT Email","Prioritize the Day","Prospect Call Log","Lead Generation Practice","Live Intake Call Simulator","Email Outreach Simulator","Crisis Roleplay","Live Simulation"],
   insurance5:["ACT Email","Classify the Risk","Match the Strategy","Home Binder","Crisis Roleplay","Live Simulation"],
   projectcompliance6:["ACT Email","Compliance Risk","Operational Warning Signs","Recovery Memo","Crisis Roleplay","Compliance Audit Simulation","Florida Satellite Office","Live Simulation"],

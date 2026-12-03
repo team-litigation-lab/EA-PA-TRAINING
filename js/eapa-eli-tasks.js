@@ -27,6 +27,7 @@
     "Calendar Conflict Resolver": [E, "My week doesn't hold together. Fix it: keep, move, delegate or cut every event, and tell me why in one line each."],
     "Daily Briefing Prompt": [T, "Send me tomorrow's briefing tonight. BLUF, then the day in order. I'll read it on my phone."],
     "Proactive EA Tasks": [E, "Don't wait for me to ask. What should already be in motion this week? Show me the list."],
+    "Booking Desk": [E, "Book me D.C. next week: the flights, the hotel and a car. Everything's in my travel profile. Every number right, please: I don't want to be fixing it at the counter."],
     "Crisis Roleplay": [C, "Something's gone wrong and I need you on it now. Stay calm, tell me what you know, what you've done, and what you need from me."],
     // Day 4
     "Prioritize the Day": [E, "Monday's a mess and the partner just dropped an impossible deadline on us. Order the day, push back where you have to, and tell me the plan."],
