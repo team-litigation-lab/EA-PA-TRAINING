@@ -328,7 +328,7 @@ const OWN = (id) => [`trainee:${id}`, `progress:${id}`, `feedback:${id}`, `focus
 // (name, firstName, lastName, batch, fullName, portalUid, batchFrom: who the record is, set from the Portal's ticket and by a trainer:
 // a trainee who could change them could pass for someone else. Security review 2026-11-19.)
 const FIRST_WRITE_FIELDS = ["name", "firstName", "lastName", "batch"];
-const PROTECTED_TRAINEE_FIELDS = ["name", "firstName", "lastName", "batch", "fullName", "portalUid", "batchFrom", "batchMovedAt", "approved", "rejected", "archived", "labAttemptsResetAt", "certTrainer", "aiReview", "flaggedInvalidInput", "assignedRoleplay", "registeredAt", "unlockedDays", "unlockedDaysAt"];
+const PROTECTED_TRAINEE_FIELDS = ["name", "firstName", "lastName", "batch", "fullName", "portalUid", "batchFrom", "batchMovedAt", "approved", "rejected", "archived", "labAttemptsResetAt", "certTrainer", "aiReview", "flaggedInvalidInput", "assignedRoleplay", "registeredAt", "unlockedDays", "unlockedDaysAt", "labResetActions"];
 
 function canRead(tok, key) {
   if (tok.role === "a") return true;

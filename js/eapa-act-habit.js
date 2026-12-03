@@ -71,7 +71,14 @@ async function review(btn, day){
   const x = DAYS_ACT[day], draft = (document.getElementById("actHabitDraft") || {}).value || "";
   const el = document.getElementById("actHabitFeedback"), toolId = state.toolId;
   if(draft.trim().length < 20){ toast("Write your ACT email first."); return; }
-  if(!(await useLabAttempt(day, "actHabit"))) return;
+  // one try per day's ACT Email ("actHabit" + day; a single "actHabit" once stood for every day, so Day 2's took every later
+  // day's): a day already reviewed under the old id (its work-log entry) stays submitted
+  const act = "actHabit" + day;
+  state.completedLabActions = state.completedLabActions || {};
+  if(!state.completedLabActions[act] && state.completedLabActions.actHabit && (state.workLog || []).some(w => w && w.kind === "lab" && String(w.label || "").indexOf(`ACT Email — Day ${day}:`) === 0)){
+    state.completedLabActions[act] = true; try{ await storeSet("completed-lab-actions", state.completedLabActions); }catch(e){}
+  }
+  if(!(await useLabAttempt(day, act))) return;
   if(btn){ btn.disabled = true; btn.textContent = "Reviewing…"; }
   el.innerHTML = `<div class="ai-loading">Reviewing your ACT email…</div>`;
   try{

@@ -13500,7 +13500,7 @@ function renderAdminRow(rec, day, practice){
   const wait = `<span class="at-wait">loading…</span>`;
   const asked = rec.labResetRequestedAt && (!rec.labAttemptsResetAt || rec.labResetRequestedAt > rec.labAttemptsResetAt);
   // a trainee who asked for more attempts gets Reset Attempts on the row itself, not under More
-  const resetBtn = `<button class="btn btn-sm ${asked ? "btn-primary at-reset-asked" : "btn-ghost"}" title="Give this trainee a fresh ${LAB_ATTEMPT_CAP} Practice Lab repeat attempts on every day" onclick="resetTraineeLabAttempts('${rec.id}')">↺ Reset Attempts${rec.labAttemptsGlobal ? ` (${rec.labAttemptsGlobal} used)` : ""}</button>`;
+  const resetBtn = `<button class="btn btn-sm ${asked ? "btn-primary at-reset-asked" : "btn-ghost"}" title="Choose which of this trainee's submitted Practice Lab activities they can submit once more (js/eapa-reset-picker.js)" onclick="resetTraineeLabAttempts('${rec.id}')">↺ Reset Attempts${rec.labAttemptsGlobal ? ` (${rec.labAttemptsGlobal} used)` : ""}</button>`;
   return `
     <tr class="audit-row ${expanded?"expanded":""}">
       <td class="at-name">
@@ -18310,7 +18310,8 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-scorecard.js?v=2026.12.03-why"></script>
 <script src="/js/eapa-scorecard-setup.js?v=2026.12.03-cmfeat"></script>
 <script src="/js/eapa-admin-shell.js?v=13"></script>
-<script src="/js/eapa-attempt-reset.js?v=2"></script>
+<script src="/js/eapa-attempt-reset.js?v=3"></script>
+<script src="/js/eapa-reset-picker.js?v=1"></script>
 <!-- 🧭 Blueprints: the Trainer blueprint (blueprint-content.js) and the Trainee blueprint (Orientation, /blueprint.pdf) rebuilt after every deploy -->
 <script src="/js/blueprint-content.js?v=3"></script>
 <script src="/js/lsh-blueprint-course.js?v=2"></script>
@@ -18335,7 +18336,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-day-video.js?v=3"></script>
 <!-- 🛠 The day's Practice Lab inside its deck (a slide per activity, ▶ Start opens it there), and a day that completes itself: Knowledge Check passed + Practice Lab done, no ✓ Finish Training -->
 <!-- ✉️ The ACT email habit: every day's Practice Lab from Day 2 opens with an ACT email to Elias -->
-<script src="/js/eapa-act-habit.js?v=1"></script>
+<script src="/js/eapa-act-habit.js?v=2"></script>
 <script src="/js/eapa-deck-lab.js?v=10"></script>
 <!-- ✍️ The Knowledge Check, the Standard way: 20 questions, bigger and clearer, its buttons in one footer bar -->
 <script src="/js/eapa-kc-standard.js?v=3"></script>
