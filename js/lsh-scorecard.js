@@ -217,7 +217,7 @@ function cardHtml(r, mine){
       <td class="lsc-pt-f"><p class="lsc-dayline">${x.progress ? `<span>${E(x.progress)}</span>` : ""}<span>🧩 ${done} of ${ps.length} graded piece${ps.length === 1 ? "" : "s"} done</span></p>
         ${line ? `<div class="lsc-pt-line">${line}</div>` : ""}${x.remark ? `<p class="lsc-remark">${E(x.remark)}</p>` : ""}
         ${parts || x.remark ? "" : `<p class="lsc-remark">Nothing graded on this day yet.</p>`}</td></tr>
-      ${parts ? `<tr class="lsc-day-why"><td colspan="3"><details class="lsc-parts-d"${isOpen(r.id + "|" + d.n, done > 0) ? " open" : ""} ontoggle="LSHScorecard.toggled('${E(r.id)}|${E(d.n)}',this.open)"><summary>▸ Day ${E(d.n)}: what makes up this score</summary>${parts}</details></td></tr>` : ""}`; };
+      ${parts ? `<tr class="lsc-day-why"><td colspan="3"><details class="lsc-parts-d"${isOpen(r.id + "|" + d.n, done > 0) ? " open" : ""} ontoggle="LSHScorecard.toggled('${E(r.id)}|${E(d.n)}',this.open)"><summary><span class="lsc-pd-arr" aria-hidden="true"></span>Day ${E(d.n)}: what makes up this score</summary>${parts}</details></td></tr>` : ""}`; };
   return `<section class="lsc-sec lsc-card" id="lsc-card-${E(r.id)}"><h3 class="lsc-pt-h"><b class="lsc-pt-name">👤 ${E(r.name)}</b>${r.batch ? `<i>${E(r.batch)}</i>` : ""}
       ${pill("Overall", pct(r.c.overall), "lsc-v-" + tierOf(r.c.overall))}${pill("Days passed", `${passed} / ${D.length}`)}${pill("Pass mark", E(passTxt()))}${resPill(r.c.result)}</h3>
     <div class="lsc-pt-wrap">
@@ -379,8 +379,13 @@ td.lsc-none{text-align:center;font-style:italic;}
 .lsc-w-great{background:#F3FAF5;} .lsc-w-wrong{background:#FDF5F4;} .lsc-w-better{background:#FFFAF0;}
 .lsc-fb-row-t > td{background:#fff;padding:2px 8px 8px !important;}
 .lsc-fb-row-t .lsc-fb:not(.lsc-fb-read){flex-direction:row;flex-wrap:wrap;align-items:center;margin:4px 0;padding:6px 10px;} .lsc-fb-row-t .lsc-fb:not(.lsc-fb-read) textarea{flex:1 1 380px;min-height:40px;height:40px;} .lsc-fb-row-t .lsc-fb-row{flex:0 0 auto;}
-.lsc-parts-d{margin-top:4px;} .lsc-parts-d > summary{cursor:pointer;list-style:none;font:800 15px 'Inter',sans-serif;color:#46508A;padding:2px 0;} .lsc-parts-d > summary::-webkit-details-marker{display:none;}
-.lsc-parts-d[open] > summary{color:#B5651F;} .lsc-parts-d > .lsc-parts{margin-top:6px;}
+.lsc-parts-d{margin-top:4px;}
+/* the day's results heading: a band of its own, so each day's table stands apart from the day above it */
+.lsc-parts-d > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;font:800 18px/1.3 'Poppins','Inter',sans-serif;color:#fff;background:#1E2340;border-left:6px solid #DB8437;border-radius:8px;padding:10px 14px;}
+.lsc-parts-d > summary::-webkit-details-marker{display:none;}
+.lsc-parts-d > summary:hover{background:#2A3160;}
+.lsc-parts-d[open] > summary{color:#fff;background:#B5651F;border-left-color:#1E2340;border-radius:8px 8px 0 0;}
+.lsc-pd-arr::before{content:"▸";font-size:20px;} .lsc-parts-d[open] .lsc-pd-arr::before{content:"▾";} .lsc-parts-d > .lsc-parts{margin-top:6px;}
 .lsc-rubric .lsc-bar{display:block;height:6px;margin:6px auto 0;max-width:80px;border-radius:3px;background:#E3E6EE;overflow:hidden;} .lsc-rubric .lsc-bar i{display:block;height:100%;background:#1E2340;}
 @media (max-width:760px){ .lsc-pt-t col.lsc-c1{width:120px;} .lsc-pt-t col.lsc-c2{width:72px;} .lsc-pt-t{font-size:15px;} .lsc-pt-name{font-size:20px;}
   .lsc-parts tr{display:block;border-top:1px solid #EEF0F4;padding:4px 0;} .lsc-parts td,.lsc-parts th{display:block;width:auto !important;border:0 !important;padding:2px 6px;} }
