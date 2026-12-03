@@ -9,7 +9,8 @@
 //      with no ↻ Refresh, and so is the Knowledge Check they then pass (their Day 1 score reaches their row);
 //   4. a key the store lists with no record behind it (KV's list runs behind a delete) and an unreadable record never stop
 //      a new trainee from being taken in, on a background read or a first one;
-//   5. the trainee's own 🏅 My Scorecard is the standard page, with their own score.
+//   5. the trainee's own 🏅 My Scorecard is the standard page, with their own score;
+//   6. Case Management's card features: 📐 the rubric profile, 📚 each day's slides, 💬 the trainer's feedback on a piece (scfb:<id>), shown on the trainee's card.
 // Usage: node .github/scripts/scorecard-new-trainees.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
 const signIn = require('./sign-in.cjs');
@@ -95,6 +96,21 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
         await page.waitForFunction(() => /Hal Late/.test((document.querySelector('.lsc-admin .lsc-card h3') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => fail("picking Hal Late didn't open their card"));
         const card = await page.evaluate(() => (document.querySelector('.lsc-admin .lsc-card') || {}).innerText || '');
         for (const t of ['Day 1', 'Knowledge Check', 'Why this score', 'Passed']) if (!card.includes(t)) fail(`Hal Late's card has no "${t}"`);
+        // 💬 📐 📚 Case Management's card features (the standard): the rubric profile, each day's slides, the trainer's feedback on
+        // a graded piece (kept in scfb:<id>) and the trainee's view of it
+        const feat = await page.evaluate(() => ({ rub: [...document.querySelectorAll('.lsc-admin .lsc-card .lsc-rubric tbody tr')].map(x => x.innerText.replace(/\s+/g, ' ').trim()),
+            lines: [...document.querySelectorAll('.lsc-admin .lsc-card .lsc-dayline')].map(x => x.innerText) }));
+        if (feat.rub.length !== 4 || !feat.rub.some(x => /\d/.test(x))) fail(`📐 the card should show the rubric profile, its four dimensions with an average: ${JSON.stringify(feat.rub)}`);
+        if (!feat.lines.some(x => /Slides \d+ \/ \d+/.test(x) && /graded piece/.test(x))) fail(`📚 each day should show its slides and its graded pieces done: ${JSON.stringify(feat.lines.slice(0, 2))}`);
+        const fbBox = page.locator('.lsc-admin .lsc-card details[open] .lsc-fb').filter({ has: page.locator('textarea') }).first();
+        await fbBox.locator('textarea').fill('Great start: keep the notes tight.');
+        await fbBox.locator('button').click();
+        await page.waitForFunction(() => [...document.querySelectorAll('.lsc-admin .lsc-card .lsc-fb-st')].some(x => /Saved/.test(x.textContent)), null, { timeout: 10000 }).catch(() => fail('💬 Save feedback never said Saved'));
+        const fbRec = await page.evaluate(async () => (await sharedGetMany(['scfb:hal-late--b112826']))[0]);
+        if (!fbRec || !Object.values(fbRec.pieces || {}).some(x => /keep the notes tight/.test(x.text))) fail(`💬 the feedback should be kept in scfb:<id>: ${JSON.stringify(fbRec)}`);
+        const asTrainee = await page.evaluate(() => { const r = LSHScorecard.rows().find(x => x.id === 'hal-late--b112826'); const d = document.createElement('div'); d.innerHTML = r ? LSHScorecard.cardHtml(r, true) : '';
+            return { fb: (d.querySelector('.lsc-fb-read') || {}).textContent || '', box: !!d.querySelector('.lsc-fb textarea') }; });
+        if (!/From your trainer/.test(asTrainee.fb) || !/keep the notes tight/.test(asTrainee.fb) || asTrainee.box) fail(`💬 the trainee's card should show the feedback, with no box to write in: ${JSON.stringify(asTrainee)}`);
     } catch (e) { fail(`threw: ${e && e.stack || e}`); }
     await browser.close();
     if (failures.length) { console.log(failures.length + ' problem(s):'); failures.forEach((f, i) => console.log(`${i + 1}. ${f}`)); process.exit(1); }

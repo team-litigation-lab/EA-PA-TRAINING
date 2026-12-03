@@ -46,6 +46,11 @@ function dayResult(d){
   if(num(d.kc) && d.kc < PASS) return "Needs work";
   return "In progress";
 }
+// 📚 the day's slides seen (slide-progress: the furthest slide reached; a day passed counts as seen through)
+const slidesLine = (data, d, rec) => { try{
+  const tot = typeof buildDaySlides === "function" ? buildDaySlides(d).length : 0; if(!tot) return "";
+  const sp = (((data || {})["slide-progress"]) || {})[d.id], done = !!((((rec || {}).dayProgress) || {})[d.id] || {}).done;
+  return `📚 Slides ${done ? tot : typeof sp === "number" ? Math.min(tot, sp + 1) : 0} / ${tot}`; }catch(e){ return ""; } };
 function compute(rec, extra){
   const id = rec.id, mine = !!extra.__mine;
   const data = ((extra["progress:" + id] || {}).data) || {};
@@ -55,6 +60,7 @@ function compute(rec, extra){
   const s = EAPACM.sheet(r, {data, fb});
   const days = s.days.map(d => ({
     n: d.dayId, score: num(d.average) ? d.average : null, result: dayResult(d), remark: remarkOf(d, fb[d.dayId], mine),
+    progress: slidesLine(data, DAYS.find(x => x.id === d.dayId) || {id: d.dayId}, r),
     pieces: EAPACM.scoreRows(d).map(x => ({name: x.name, sub: [x.sub, x.run && x.run.at ? when(x.run.at) : ""].filter(Boolean).join(" · "),
       score: num(x.score) ? x.score : null, why: clean(x.why), great: clean(x.great), wrong: clean(x.wrong), better: clean(x.better)}))
   }));
