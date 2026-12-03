@@ -8868,6 +8868,8 @@ function gradeTierFor(score){
   return "Not Yet — Keep Building";
 }
 function displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : (t||""); }
+// every Practice Lab activity is an assessment: the report says what was done incorrectly, not the answers
+const ASSESSMENT_NOTE = `<div class="mindset-note"><b>Assessment result.</b> This activity is graded as an assessment: the notes below tell you what you did incorrectly. The correct answers aren't shown.</div>`;
 function mindsetNote(score){
   if(score >= 85) return "";
   return `<div class="mindset-note"><b>${score>=65 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=65 ? "You're close. The notes below show the better way to handle the parts that fell short." : "This isn't a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;
@@ -8888,8 +8890,9 @@ async function runRubricEvaluation(exerciseLabel, exerciseContext, submissionTex
     const err = new Error(quality.msg); err.invalidInput = true; throw err;
   }
   state.lastLabAttempt = null;
-  criteriaNotes = (criteriaNotes||"") + (opts.assessment
-    ? " FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (the event or item, and what about their decision was wrong), in neutral words. Never give the correct decision, the right person, the right time or how to fix it, and never list a miss they could look up (no answer key). growthSuggestions must be an empty array."
+  // every Practice Lab activity is an assessment (opts.assessment:false keeps the old coaching style)
+  criteriaNotes = (criteriaNotes||"") + (opts.assessment !== false
+    ? " FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (the event or item, and what about their decision was wrong), in neutral words. Never give the correct answer, the correct decision, a rewritten or model version, the right person, the right time or how to fix it (no answer key). growthSuggestions must be an empty array."
     : " FEEDBACK STYLE: frame every gap as 'not yet' or 'not this way — here is the better way', never as a flat 'no' or a verdict on the person; each blindspot must point to a concrete next step.");
   const prompt = `You are an automated competency evaluator grading a trainee Executive Assistant's submission for a legal-industry EA training program. Grade rigorously and realistically — a submission that is merely present or generic should score low; do not award high marks simply because something was submitted. Vary scores genuinely based on submission quality; do not default to the same score every time.
 
@@ -8933,7 +8936,7 @@ Return ONLY a JSON object with this exact shape, no other text:
     gradeTier: gradeTierFor(totalScore),
     strengths: Array.isArray(raw.strengths) ? raw.strengths : [],
     blindspots: Array.isArray(raw.blindspots) ? raw.blindspots : [],
-    growthSuggestions: Array.isArray(raw.growthSuggestions) ? raw.growthSuggestions : []
+    growthSuggestions: opts.assessment !== false || !Array.isArray(raw.growthSuggestions) ? [] : raw.growthSuggestions
   };
 }
 // Day 2's Practice Lab scores against a fixed checklist instead of calling Gemini, so it works
@@ -8954,8 +8957,9 @@ function checklistRubric(submissionText, checks){
     accuracyScore:got.accuracy, presenceScore:got.presence, riskScore:got.risk, efficiencyScore:got.efficiency, totalScore,
     gradeTier: gradeTierFor(totalScore),
     strengths: checks.filter(c=>c.ok && c.good).map(c=>c.good).slice(0,4),
-    blindspots: fixes.slice(0,4),
-    growthSuggestions: fixes.length ? ["Not yet — rework the points above, then run it again."] : ["Strong work. Try the same approach on a messier, longer email next."]
+    // an assessment: name what was missed, never the fix (c.fix holds the answer, so it isn't shown)
+    blindspots: checks.filter(c=>!c.ok).map(c=>c.miss || (c.good ? "Missed: " + c.good.charAt(0).toLowerCase() + c.good.slice(1) : "")).filter(Boolean).slice(0,4),
+    growthSuggestions: []
   };
 }
 const wordCount = (t)=>String(t||"").split(/\s+/).filter(Boolean).length;
@@ -9028,6 +9032,8 @@ Score this performance on a 100-point rubric across these four EQUALLY weighted 
 
 A generic or minimal-effort performance should score well below 70 overall. Reserve 85+ for genuinely strong performance across all four categories, not just adequate.
 
+FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (point to the moment in the call), in neutral words. Never give the correct line, a model response, or how to fix it. growthSuggestions must be an empty array.
+
 Return ONLY a JSON object with this exact shape, no other text:
 {
   "blufScore": <integer 0-25>,
@@ -9049,7 +9055,7 @@ Return ONLY a JSON object with this exact shape, no other text:
     gradeTier: gradeTierFor(totalScore),
     strengths: Array.isArray(raw.strengths) ? raw.strengths : [],
     blindspots: Array.isArray(raw.blindspots) ? raw.blindspots : [],
-    growthSuggestions: Array.isArray(raw.growthSuggestions) ? raw.growthSuggestions : []
+    growthSuggestions: []   // an assessment: what was wrong, not how to fix it
   };
 }
 function renderRoleplayEvaluationReport(report){
@@ -9070,7 +9076,7 @@ function renderRoleplayEvaluationReport(report){
           </div>
         </div>
       </div>
-      ${mindsetNote(report.totalScore)}
+      ${ASSESSMENT_NOTE}
       ${report.strengths.length ? `
       <div class="eval-section">
         <b>Strengths</b>
@@ -9078,10 +9084,10 @@ function renderRoleplayEvaluationReport(report){
       </div>` : ""}
       ${report.blindspots.length ? `
       <div class="eval-section">
-        <b>Not this way — what to change</b>
+        <b>What you did incorrectly</b>
         <ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
       </div>` : ""}
-      ${report.growthSuggestions.length ? `
+      ${false ?  `
       <div class="eval-section">
         <b>Growth Suggestions</b>
         <ul>${report.growthSuggestions.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
@@ -9108,7 +9114,7 @@ function renderEvaluationReport(report, dayId){
           </div>
         </div>
       </div>
-      ${mindsetNote(report.totalScore)}
+      ${dayId ? ASSESSMENT_NOTE : mindsetNote(report.totalScore)}
       ${report.strengths.length ? `
       <div class="eval-section">
         <b>Strengths</b>
@@ -9116,10 +9122,10 @@ function renderEvaluationReport(report, dayId){
       </div>` : ""}
       ${report.blindspots.length ? `
       <div class="eval-section">
-        <b>Not this way — what to change</b>
+        <b>${dayId ? "What you did incorrectly" : "Not this way — what to change"}</b>
         <ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
       </div>` : ""}
-      ${report.growthSuggestions.length ? `
+      ${report.growthSuggestions.length && !(dayId) ?  `
       <div class="eval-section">
         <b>Growth Suggestions</b>
         <ul>${report.growthSuggestions.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
@@ -9309,7 +9315,7 @@ async function downloadDrillPdf(){
   d.items.forEach((it,i)=>{
     if(!it) return;
     lines.push(`${i+1}. ${it.text}`);
-    lines.push(`   Your answer: ${it.choice}  |  Correct: ${it.correctRole}  ${it.ok?"✓":"✗"}`);
+    lines.push(`   Your answer: ${it.choice}  ${it.ok?"✓":"✗ incorrect"}`);
   });
   buildAndSavePdf("LSH EA PA Track", "EA vs. PA Differences Drill — Results", lines, "LSH_Drill_Results");
 }
@@ -10105,7 +10111,7 @@ async function submitCalendar(){
     toolState.calPlanReport = report;
     resultEl.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Assessment Result — The Week You Built</b>`
       + `<p style="font-size:12.8px;color:var(--ink-soft);margin:0 0 10px;">This is an assessment: below is what you did well and what you did incorrectly. The correct plan isn't shown.</p>`
-      + renderEvaluationReport(report, 3).replace("<b>Not this way — what to change</b>", "<b>What you did incorrectly</b>")
+      + renderEvaluationReport(report, 3)
       + `<button class="btn btn-navy btn-sm" style="margin-top:12px;" onclick="downloadCalendarPdf()">⬇ Download My Work</button>`;
     await bumpPracticeProgress("calendar", report.totalScore);
     if(report.totalScore>=85) burstConfetti();
@@ -10293,7 +10299,7 @@ async function checkInvAging(){
   if(INVOICE_AGING.some((_,i)=>!got[i])){ toast(`Choose a next step for all ${INVOICE_AGING.length} invoices first.`); return; }
   let correct = 0;
   const rows = INVOICE_AGING.map((v,i)=>{ const ok = got[i]===INVOICE_AGING_ACTIONS[v.want]; if(ok) correct++;
-    return `<li>${ok?"✅":"❌"} <b>${esc(v.inv)}</b>: ${esc(INVOICE_AGING_ACTIONS[v.want])} (${esc(v.why)})</li>`; });
+    return `<li>${ok?"✅":"❌"} <b>${esc(v.inv)}</b>: ${ok?"correct":`your next step (${esc(got[i])}) is incorrect`}</li>`; });
   const score = Math.round(correct/INVOICE_AGING.length*100);
   document.getElementById("invAgingResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${INVOICE_AGING.length} correct (${score}%)</b><ul style="margin:8px 0 0;padding-left:20px;">${rows.join("")}</ul>`;
   await bumpPracticeProgress("financial", score);
@@ -10401,13 +10407,12 @@ async function checkAudit(){
   document.getElementById("auditResult").innerHTML = `
     <div class="card" style="padding:18px 20px;margin-top:14px;">
       <b style="color:var(--navy);">Classification ${classCorrect}/${INVOICE_QUEUE.length} · Correction reasons ${errorCorrect}/${correctionTotal} (${score}% overall)</b>
-      <p style="font-size:12.8px;color:var(--ink-soft);margin:8px 0 0;">Correct amount to reconcile against Alvarez's trust account, once corrections are made and the duplicate is excluded: <b style="color:var(--navy);">$${reconcileTotal.toLocaleString()}</b></p>
+      <p style="font-size:12.8px;color:var(--ink-soft);margin:8px 0 0;">An assessment: each invoice shows whether your call was right. The correct statuses aren't shown.</p>
       <div style="margin-top:12px;display:grid;gap:8px;">
         ${feedback.map(({inv,classOk,errOk})=>`
           <div style="font-size:12.3px;color:var(--ink-soft);padding:8px 10px;border-radius:8px;background:${classOk?'#F6F7FB':'var(--danger-bg)'};">
-            <b style="color:var(--ink);">Invoice #${esc(inv.invNum)}</b> — correct status: <b>${inv.status}</b> ${classOk?"✅":"❌ (you said "+(toolState.audit.statuses[INVOICE_QUEUE.indexOf(inv)]||"—")+")"}
-            ${inv.explain?`<div style="margin-top:2px;">${esc(inv.explain)}</div>`:""}
-            ${errOk===false?`<div style="margin-top:2px;color:var(--danger);">Reason selected didn't match — correct reason: ${esc(ERROR_TYPES.find(e=>e.id===inv.errorType).label)}</div>`:""}
+            <b style="color:var(--ink);">Invoice #${esc(inv.invNum)}</b> — ${classOk?"✅ your status is correct":"❌ your status ("+esc(toolState.audit.statuses[INVOICE_QUEUE.indexOf(inv)]||"—")+") is incorrect"}
+            ${errOk===false?`<div style="margin-top:2px;color:var(--danger);">The correction reason you picked is incorrect.</div>`:""}
           </div>`).join("")}
       </div>
     </div>`;
@@ -10517,10 +10522,10 @@ async function checkComplianceAudit(){
     <div class="card" style="padding:18px 20px;margin-top:14px;">
       <b style="color:var(--navy);">Audit Score: ${score}/100</b>
       <div style="margin-top:12px;display:grid;gap:8px;">
-        ${feedback.filter(f=>!f.verdictOk || f.c.hasIssue).map(({c,verdictOk,yourVerdict,correctVerdict})=>`
+        ${feedback.map(({c,verdictOk,yourVerdict,correctVerdict})=>`
           <div style="font-size:12.3px;color:var(--ink-soft);padding:8px 10px;border-radius:8px;background:${verdictOk?'#F6F7FB':'var(--danger-bg)'};">
-            <b style="color:var(--ink);">Case ${c.id}</b> — correct: <b>${correctVerdict}</b> ${verdictOk?"✅":"❌ (you said "+(yourVerdict||"—")+")"}
-            ${c.hasIssue?`<div style="margin-top:2px;">${esc(c.explain)} ${c.risk?`Risk level: <b>${c.risk}</b>.`:""}</div>`:""}
+            <b style="color:var(--ink);">Case ${c.id}</b> — ${verdictOk?"✅ your verdict is correct":"❌ your verdict ("+esc(yourVerdict||"—")+") is incorrect"}
+            ${verdictOk && c.hasIssue && toolState.c6audit.risks[COMPLIANCE_AUDIT_CASES.indexOf(c)]!==c.risk?`<div style="margin-top:2px;color:var(--danger);">The risk level you gave is incorrect.</div>`:""}
           </div>`).join("")}
       </div>
     </div>`;
@@ -10574,7 +10579,7 @@ async function checkSoa(){
   const ok = toolState.soaTotal === SOA_ANSWER;
   el.innerHTML = ok
     ? `<span style="color:var(--success);">✅ Correct — closing balance is $${SOA_ANSWER.toLocaleString()}.</span>`
-    : `<span style="color:var(--danger);">❌ Not quite. With the original figures, the closing balance should be $${SOA_ANSWER.toLocaleString()}. Formula: Opening + Invoices − Payments +/− Adjustments.</span>`;
+    : `<span style="color:var(--danger);">❌ Incorrect: that closing balance doesn't reconcile with the ledger's original figures.</span>`;
   await bumpPracticeProgress("financial", ok?100:60);
 }
 window.checkSoa = checkSoa;
@@ -10930,7 +10935,7 @@ async function submitCalls(){
     if(ok) correct++;
     const fb=document.getElementById(`callFb${i}`);
     fb.classList.add("show");
-    fb.textContent = (ok?"✅ Correct — ":"❌ Not quite — ") + s.r;
+    fb.textContent = ok ? "✅ Correct." : "❌ Incorrect: that isn't the right way to handle this call.";
   });
   const score=Math.round((correct/total)*100);
   toolState.callsReport = {correct, total, score};
@@ -11144,6 +11149,8 @@ Score this performance on a 100-point rubric across these four EQUALLY weighted 
 
 A generic or minimal-effort performance should score well below 70 overall. Reserve 85+ for genuinely strong performance across all four categories, not just adequate.
 
+FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (point to the moment in the call), in neutral words. Never give the correct line, a model response, or how to fix it. growthSuggestions must be an empty array.
+
 Return ONLY a JSON object with this exact shape, no other text:
 {
   "boundaryScore": <integer 0-25>,
@@ -11165,7 +11172,7 @@ Return ONLY a JSON object with this exact shape, no other text:
     gradeTier: gradeTierFor(totalScore),
     strengths: Array.isArray(raw.strengths) ? raw.strengths : [],
     blindspots: Array.isArray(raw.blindspots) ? raw.blindspots : [],
-    growthSuggestions: Array.isArray(raw.growthSuggestions) ? raw.growthSuggestions : []
+    growthSuggestions: []   // an assessment: what was wrong, not how to fix it
   };
 }
 function renderIntakeCallEvaluationReport(report){
@@ -11186,7 +11193,7 @@ function renderIntakeCallEvaluationReport(report){
           </div>
         </div>
       </div>
-      ${mindsetNote(report.totalScore)}
+      ${ASSESSMENT_NOTE}
       ${report.strengths.length ? `
       <div class="eval-section">
         <b>Strengths</b>
@@ -11194,10 +11201,10 @@ function renderIntakeCallEvaluationReport(report){
       </div>` : ""}
       ${report.blindspots.length ? `
       <div class="eval-section">
-        <b>Not this way — what to change</b>
+        <b>What you did incorrectly</b>
         <ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
       </div>` : ""}
-      ${report.growthSuggestions.length ? `
+      ${false ?  `
       <div class="eval-section">
         <b>Growth Suggestions</b>
         <ul>${report.growthSuggestions.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
@@ -15349,7 +15356,7 @@ Do not evaluate filing or security awareness — those are scored separately and
     );
     e.reportCard = report;
     e.report = `<b>Strengths</b><ul>${report.strengths.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` +
-      (report.blindspots.length ? `<b>Not this way — what to change</b><ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` : "") +
+      (report.blindspots.length ? `<b>What you did incorrectly</b><ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` : "") +
       (report.growthSuggestions.length ? `<b>Growth Suggestions</b><ul>${report.growthSuggestions.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` : "");
     rubricScore = report.totalScore;
   }catch(err){
@@ -16407,8 +16414,8 @@ async function checkAi8Verify(){
   if(toolState.ai8.verifyAnswer===null){ toast("Choose an answer first."); return; }
   const correct = AI8_VERIFY_SCENARIO.options[toolState.ai8.verifyAnswer].correct;
   document.getElementById("ai8VerifyResult").innerHTML = correct
-    ? `<b style="color:var(--success);">Correct.</b> Independent verification through a known channel — not the inbound contact — is the defense against impersonation.`
-    : `<b style="color:var(--danger);">Not quite.</b> The safest move is calling David back directly at a number you already know, not trusting anything the caller provides or claims.`;
+    ? `<b style="color:var(--success);">Correct.</b>`
+    : `<b style="color:var(--danger);">Incorrect.</b> The option you chose doesn't safely verify who is asking.`;
   await bumpPracticeProgress("accessincident8", correct?100:0);
 }
 window.checkAi8Verify = checkAi8Verify;
@@ -16444,8 +16451,8 @@ window.crisisPick = crisisPick;
 function crisisNote(field, value){ toolState.crisis[field] = value; clearTimeout(toolState.crisisTimer); toolState.crisisTimer = setTimeout(crisisSave, 800); }
 window.crisisNote = crisisNote;
 
-/* Triage is checked against a key — how fast, and whose desk — with the reason shown
-   for every signal, right or wrong. No AI call. */
+/* Triage is checked against a key — how fast, and whose desk. An assessment: each signal says which of the two was
+   incorrect, never the key. No AI call. */
 async function checkCrisisTriage(){
   const t = toolState.crisis.triage;
   const done = CRISIS_SIGNALS.filter(sg=>t[sg.id] && t[sg.id].urgency && t[sg.id].owner).length;
@@ -16456,8 +16463,7 @@ async function checkCrisisTriage(){
     pts += (uOk?1:0) + (oOk?1:0);
     return `<div class="trip-check ${uOk&&oOk?'ok':'bad'}"><span>${uOk&&oOk?"✓":"✕"}</span><div>
       <b>${esc(sg.from)}</b>
-      <span>You: ${esc(CRISIS_URGENCY[a.urgency])} → ${esc(a.owner)}${uOk&&oOk?"":` · Better: ${esc(CRISIS_URGENCY[sg.urgency])} → ${esc(sg.owner)}`}</span>
-      <span class="why">${esc(sg.why)}</span></div></div>`;
+      <span>You: ${esc(CRISIS_URGENCY[a.urgency])} → ${esc(a.owner)}${uOk&&oOk?"":` · Incorrect: ${[uOk?"":"how fast", oOk?"":"whose desk"].filter(Boolean).join(" and ")}`}</span></div></div>`;
   }).join("");
   const score = Math.round(pts / (CRISIS_SIGNALS.length*2) * 100);
   toolState.crisis.triageScore = score;
@@ -16465,7 +16471,7 @@ async function checkCrisisTriage(){
   document.getElementById("crisisTriageResult").innerHTML = `
     <div class="card" style="padding:16px 18px;">
       <b style="color:var(--navy);font-size:13.5px;">Triage: ${score}%</b>
-      <p style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 10px;">The three that move before Elias lands are the clawback clock, the client who already knows, and the associate about to email the other side. Everything else is today — through the person who owns it.</p>
+      <p style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 10px;">An assessment: each signal shows what you decided incorrectly. The key isn't shown.</p>
       ${rows}
     </div>`;
   await bumpPracticeProgress("accessincident8", score);
@@ -16538,7 +16544,7 @@ async function downloadCrisisPdf(){
   const lines = [`## ${CRISIS_SCENARIO.title}`, CRISIS_SCENARIO.when, CRISIS_SCENARIO.text, "---", "## Triage"];
   CRISIS_SIGNALS.forEach(sg=>{
     const a = c.triage[sg.id] || {};
-    lines.push(`${sg.from}: ${a.urgency ? CRISIS_URGENCY[a.urgency] : "(not decided)"} → ${a.owner || "(no owner)"}${a.urgency===sg.urgency && a.owner===sg.owner ? "" : `   [key: ${CRISIS_URGENCY[sg.urgency]} → ${sg.owner}]`}`);
+    lines.push(`${sg.from}: ${a.urgency ? CRISIS_URGENCY[a.urgency] : "(not decided)"} → ${a.owner || "(no owner)"}${a.urgency===sg.urgency && a.owner===sg.owner ? "  ✓" : "  ✗ incorrect"}`);
   });
   if(typeof c.triageScore==="number") lines.push(`Triage score: ${c.triageScore}%`);
   const opt = CRISIS_OPTIONS.find(o=>o.id===c.option);
@@ -16555,7 +16561,7 @@ async function downloadAi8Pdf(){
   await ensureTraineeName();
   const lines = ["## A. Least-Privilege Access Audit"];
   AI8_ACCESS_AUDIT.forEach((a,i)=>{
-    lines.push(`${a.who} — your call: ${toolState.ai8.auditAnswers[i]||"(not answered)"} (correct: ${a.excessive?"excessive":"appropriate"})`);
+    lines.push(`${a.who} — your call: ${toolState.ai8.auditAnswers[i]||"(not answered)"} ${toolState.ai8.auditAnswers[i]===(a.excessive?"excessive":"appropriate") ? "✓" : "✗ incorrect"}`);
   });
   lines.push("---", "## B. Verify Before You Disclose", `Scenario: ${AI8_VERIFY_SCENARIO.setup}`, `Your answer: ${toolState.ai8.verifyAnswer!==null ? AI8_VERIFY_SCENARIO.options[toolState.ai8.verifyAnswer].text : "(not answered)"}`);
   lines.push("---", "## C. Contain the Leak", `Scenario: ${AI8_LEAK_SCENARIO.text}`, `Your response: ${document.getElementById("ai8ContainmentDraft").value.trim()||"(not written)"}`);
@@ -16764,7 +16770,7 @@ async function checkC9Cle(){
     if(toolState.c9.cle[i]===want) correct++;
   });
   const score = Math.round((correct/CLE_ROSTER.length)*100);
-  document.getElementById("c9CleResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${CLE_ROSTER.length} correct (${score}%)</b> — an attorney is "On Track" once completed hours meet or exceed what's required; everyone else gets flagged now, regardless of how far off the deadline is.`;
+  document.getElementById("c9CleResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${CLE_ROSTER.length} correct (${score}%)</b>`;
   toolState.c9.cleScore = score;
   await bumpPracticeProgress("compliance9", score);
 }
@@ -16780,7 +16786,7 @@ async function checkC9Reg(){
     if(want===got) correct++;
   });
   const score = Math.round((correct/EVENT_REGISTRANTS.length)*100);
-  document.getElementById("c9RegResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${EVENT_REGISTRANTS.length} correct (${score}%)</b> — registrants who were never confirmed are the ones who need a follow-up.`;
+  document.getElementById("c9RegResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${EVENT_REGISTRANTS.length} correct (${score}%)</b>`;
   toolState.c9.regScore = score;
   await bumpPracticeProgress("compliance9", score);
 }
@@ -16820,14 +16826,14 @@ async function downloadCompliance9Pdf(){
   if(c9.inviteReport) lines.push("", `Score: ${c9.inviteReport.totalScore}/100`);
   lines.push("---", "## B. Event Registration Follow-Up");
   EVENT_REGISTRANTS.forEach((r,i)=>{
-    lines.push(`${r.name} — confirmed: ${r.confirmed?"yes":"no"} — flagged for follow-up: ${c9.reg[i]?"yes":"no"}`);
+    lines.push(`${r.name} — flagged for follow-up: ${c9.reg[i]?"yes":"no"} ${!!c9.reg[i]===!r.confirmed ? "✓" : "✗ incorrect"}`);
   });
   lines.push("---", "## C. Meeting Notes & Action Items", val("c9Notes")||"(not written)");
   if(c9.notesReport) lines.push("", `Score: ${c9.notesReport.totalScore}/100`);
   lines.push("---", "## D. CLE Compliance Dashboard");
   CLE_ROSTER.forEach((a,i)=>{
     const correct = a.completed>=a.required ? "On Track" : "Needs Follow-up";
-    lines.push(`${a.name}: ${a.completed}/${a.required} hrs, deadline ${a.deadline} — your call: ${c9.cle[i]||"(not answered)"} (correct: ${correct})`);
+    lines.push(`${a.name}: ${a.completed}/${a.required} hrs, deadline ${a.deadline} — your call: ${c9.cle[i]||"(not answered)"} ${c9.cle[i]===correct ? "✓" : "✗ incorrect"}`);
   });
   lines.push("---", "## E. Negative Review Response", `Review: "${NEGATIVE_REVIEW.text}"`, `Your reply: ${document.getElementById("c9ReviewReply").value.trim()||"(not written)"}`);
   if(c9.reviewReport) lines.push("", "Feedback:", c9.reviewReport);
@@ -16930,7 +16936,7 @@ async function checkFm2Checklist(){
     if(selected === c.good) correct++;
   });
   const score = Math.round((correct/FM2_CHECKLIST.length)*100);
-  document.getElementById("fm2ChecklistResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${FM2_CHECKLIST.length} correct (${score}%)</b> — the good ones are the proactive ones; the reactive ones are the trap.`;
+  document.getElementById("fm2ChecklistResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${FM2_CHECKLIST.length} correct (${score}%)</b>`;
   await bumpPracticeProgress("forcemultiplier2", score);
 }
 window.checkFm2Checklist = checkFm2Checklist;
@@ -16945,8 +16951,7 @@ async function runFm2Prompt(){
     try{
       const report = checklistRubric(draft, fm2PromptChecks(draft));
       el.innerHTML = `
-        <div class="ai-result"><b>What a well-built prompt produces from this email</b><div class="ai-result-body">${FM2_MODEL_OUTPUT.map(b=>"• "+esc(b)).join("<br>")}</div></div>
-        <b style="font-size:13px;color:var(--navy);display:block;margin:14px 0 8px;">Evaluation Report — Your Prompt</b>
+        <b style="font-size:13px;color:var(--navy);display:block;margin:0 0 8px;">Evaluation Report — Your Prompt</b>
         ${renderEvaluationReport(report, 2)}
       `;
       await bumpPracticeProgress("forcemultiplier2", report.totalScore);
@@ -17108,8 +17113,8 @@ async function checkS10Rates(){
   const score = Math.round(((correct + (bestOk?1:0)) / (SOCIAL_POSTS.length+1))*100);
   document.getElementById("s10RateResult").innerHTML = `
     <b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${SOCIAL_POSTS.length} rates correct, best-performer pick ${bestOk?"✅":"❌"} (${score}%)</b>
-    <div style="margin-top:6px;">${details.map(d=>`${d.label}: ${d.trueRate}%`).join(" · ")}</div>
-    <div style="margin-top:4px;color:var(--ink-soft);">Real top performer: <b style="color:var(--navy);">${trueBest}</b> — despite the smallest follower count and lowest raw likes, it has by far the highest engagement rate.</div>`;
+    <div style="margin-top:6px;">${details.map(d=>`${esc(d.label)}: ${d.ok?"✅ correct":"❌ incorrect"}`).join(" · ")}</div>
+    ${bestOk ? "" : `<div style="margin-top:4px;color:var(--danger);">Your best-performer pick is incorrect.</div>`}`;
   toolState.s10.rateScore = score;
   await bumpPracticeProgress("socialmedia10", score);
 }
@@ -17123,7 +17128,7 @@ async function checkS10Versions(){
   let correct=0;
   PLATFORM_VERSIONS.forEach((v,i)=>{ if(toolState.s10.versionMatch[i]===v.platform) correct++; });
   const score = Math.round((correct/PLATFORM_VERSIONS.length)*100);
-  document.getElementById("s10VersionResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${PLATFORM_VERSIONS.length} correct (${score}%)</b> — same core message, different register: punchy and hashtag-driven fits Instagram; professional and context-first fits LinkedIn.`;
+  document.getElementById("s10VersionResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${PLATFORM_VERSIONS.length} correct (${score}%)</b>`;
   toolState.s10.versionScore = score;
   await bumpPracticeProgress("socialmedia10", score);
 }
@@ -17196,11 +17201,11 @@ async function downloadSocial10Pdf(){
   SOCIAL_POSTS.forEach((p,i)=>{
     const trueRate = ((p.likes+p.comments+p.shares)/p.followers*100).toFixed(1);
     const yourRate = document.getElementById(`s10rate${i}`).value || "(not answered)";
-    lines.push(`${p.label}: your rate ${yourRate}%  (correct: ${trueRate}%)`);
+    lines.push(`${p.label}: your rate ${yourRate}%  ${Math.abs(Number(yourRate)-Number(trueRate)) <= 0.2 ? "✓" : "✗ incorrect"}`);
   });
   lines.push(`Best performer picked: ${toolState.s10.bestPick||"(not answered)"}`, "---", "## B. Platform Tone Matching");
   PLATFORM_VERSIONS.forEach((v,i)=>{
-    lines.push(`"${v.text.slice(0,60)}..." — your match: ${toolState.s10.versionMatch[i]||"(not answered)"} (correct: ${v.platform})`);
+    lines.push(`"${v.text.slice(0,60)}..." — your match: ${toolState.s10.versionMatch[i]||"(not answered)"} ${toolState.s10.versionMatch[i]===v.platform ? "✓" : "✗ incorrect"}`);
   });
   lines.push("---", "## C. Campaign Math",
     `Spend: $${document.getElementById("s10Spend").value}, Leads: ${document.getElementById("s10Leads").value}, Price: $${document.getElementById("s10Price").value}`,
@@ -17879,12 +17884,12 @@ async function downloadInsurance5Pdf(){
   const lines = ["## A. Risk Category Classification"];
   RISK_SCENARIOS.forEach((s,i)=>{
     lines.push(`${s.text}`);
-    lines.push(`   Your call: ${toolState.i5.category[i]||"(not answered)"}  (correct: ${s.category})`);
+    lines.push(`   Your call: ${toolState.i5.category[i]||"(not answered)"}  ${toolState.i5.category[i]===s.category ? "✓" : "✗ incorrect"}`);
   });
   lines.push("---", "## B. Risk Strategy Matching");
   RISK_STRATEGY_SCENARIOS.forEach((s,i)=>{
     lines.push(`${s.text}`);
-    lines.push(`   Your call: ${toolState.i5.strategy[i]||"(not answered)"}  (correct: ${s.strategy})`);
+    lines.push(`   Your call: ${toolState.i5.strategy[i]||"(not answered)"}  ${toolState.i5.strategy[i]===s.strategy ? "✓" : "✗ incorrect"}`);
   });
   lines.push("---", "## C. Home Binder Section");
   HOME_BINDER_SECTIONS.forEach((sec,si)=>{
@@ -18084,7 +18089,7 @@ async function checkC6Fl(){
   FL_SATELLITE_ITEMS.forEach((x,i)=>{ const ok = P[i]===x.a; if(ok) correct++;
     const fb = document.getElementById(`c6flFb${i}`); fb.classList.add("show");
     fb.style.color = ok ? "var(--success)" : "var(--danger)";
-    fb.textContent = (ok ? "✅ Correct — " : "❌ Not quite — ") + x.r; });
+    fb.textContent = ok ? "✅ Correct." : "❌ Incorrect."; });
   const score = Math.round(correct/n*100);
   toolState.c6fl.score = score;
   document.getElementById("c6FlResult").innerHTML = `<b style="color:${score>=70?'var(--success)':'var(--danger)'};">${correct}/${n} correct (${score}%)</b>`;
@@ -18122,11 +18127,11 @@ async function downloadProjectCompliance6Pdf(){
   const c6 = toolState.c6;
   const lines = ["## A. Spot the Compliance Risk"];
   FIRM_LICENSES.forEach((l,i)=>{
-    lines.push(`${l.name} (expires ${l.expires}) — your call: ${c6.license[i]||"(not answered)"} (correct: ${l.status})`);
+    lines.push(`${l.name} (expires ${l.expires}) — your call: ${c6.license[i]||"(not answered)"} ${c6.license[i]===l.status ? "✓" : "✗ incorrect"}`);
   });
   lines.push("---", "## B. Read the Operational Warning Signs");
   FIRM_KPIS.forEach((k,i)=>{
-    lines.push(`${k.category} — ${k.kpi}: target ${k.target}, actual ${k.actual} — your call: ${c6.kpi[i]||"(not answered)"} (correct: ${k.correctStatus})`);
+    lines.push(`${k.category} — ${k.kpi}: target ${k.target}, actual ${k.actual} — your call: ${c6.kpi[i]||"(not answered)"} ${c6.kpi[i]===k.correctStatus ? "✓" : "✗ incorrect"}`);
   });
   lines.push("---", "## C. Recovery & Escalation Memo", `Scenario: ${TRIAL_RECOVERY_SCENARIO.text}`, `Your message: ${document.getElementById("c6RecoveryReply").value.trim()||"(not written)"}`);
   const fbText = r => typeof r === "string" ? r : `Score ${r.totalScore}%${r.gradeTier ? ` (${r.gradeTier})` : ""}${(r.strengths||[]).length ? ` · Strengths: ${r.strengths.join("; ")}` : ""}${(r.blindspots||[]).length ? ` · To improve: ${r.blindspots.join("; ")}` : ""}`;
@@ -18145,7 +18150,7 @@ async function downloadProjectCompliance6Pdf(){
     lines.push("---", "## F. Florida Satellite Office");
     FL_SATELLITE_ITEMS.forEach((x,i)=>{
       const v = fl.picks[i], say = v === "do" ? "Do it before opening" : v === "dont" ? "Don't" : "(not answered)";
-      lines.push(`${x.t} — your call: ${say} (correct: ${x.a === "do" ? "Do it before opening" : "Don't"})`);
+      lines.push(`${x.t} — your call: ${say} ${toolState.c6fl.picks[i]===x.a ? "✓" : "✗ incorrect"}`);
     });
     if(typeof fl.score === "number") lines.push(`Checklist score: ${fl.score}%`);
     const memo = (document.getElementById("c6FlMemo") || {}).value;
@@ -18225,7 +18230,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/days/day9/scripts.js?v=4"></script>
 <script src="/js/days/day10/notes.js?v=2"></script>
 <script src="/js/days/day10/scripts.js?v=2"></script>
-<script src="/js/eapa-updates.js?v=gold-8"></script>
+<script src="/js/eapa-updates.js?v=gold-9"></script>
 <!-- ⧉ Side by side: the lesson notes, the day's handout or a Portal tool beside the slide, on every day -->
 <script src="/js/eapa-toolframe.js?v=1"></script>
 <script src="/js/portal-link.js?v=3"></script>
@@ -18259,7 +18264,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <!-- 🖥 Practice Lab activities in realistic app windows (docs, mail, tasks, ledger, admin console, portal, dashboards, AI assistant, CRM, forms, reviews, social) -->
 <script src="/js/eapa-lab-apps.js?v=11"></script>
 <script src="/js/eapa-sim-scenarios.js?v=2"></script>
-<script src="/js/eapa-sim-run.js?v=5"></script>
+<script src="/js/eapa-sim-run.js?v=6"></script>
 <!-- 🎬 Each day's narrated Video Presentation (▶ Video on the day card; build/video/README.md) -->
 <script src="/js/eapa-day-videos.js?v=2"></script>
 <script src="/js/eapa-day-video.js?v=3"></script>

@@ -104,6 +104,15 @@ function answer(i){
 }
 
 /* ---------- scoring ---------- */
+// what the trainee did incorrectly on one event, without the answer
+function wrongOf(r){
+  if(r.missed) return ["Not handled before the shift ended."];
+  const w = [];
+  if(r.call < 1) w.push(r.call > 0 ? "Your call was only partly right." : "Your call was not the right one.");
+  r.pts.filter(p => !p.ok).forEach(p => w.push(`Your reply didn't cover: ${p.label}.`));
+  if(!r.timely) w.push("Answered after the response window.");
+  return w;
+}
 function scoreOf(e, i){
   const a = S.ans[i]; if(!a) return {total: 0, call: 0, pts: [], hit: 0, timely: false, missed: true};
   const credit = (e.options[a.opt] || [, 0])[1];
@@ -123,19 +132,17 @@ async function finish(){
   draw();
   // the day's Practice Lab: logged with its notes, and counted toward the lab's best score
   try{
-    const toolId = toolOfDay(S.day), strengths = [], gaps = [], growth = [];
+    const toolId = toolOfDay(S.day), strengths = [], gaps = [];
+    // an assessment: what went right and what was done incorrectly, never the correct call (no growth notes)
     res.forEach(r => {
       const title = `${(CH[r.e.ch] || CH.email)[1]}: ${r.e.subject}`;
-      if(r.missed) gaps.push(`${title}: not handled before the shift ended.`);
-      else if(r.call >= 1) strengths.push(`${title}: the right call. ${r.e.why}`);
-      else gaps.push(`${title}: ${r.e.why}`);
-      r.pts.filter(p => !p.ok).forEach(p => gaps.push(`${title}: the reply didn't cover "${p.label}".`));
-      if(r.total < 85) growth.push(r.e.better);
+      if(!r.missed && r.call >= 1) strengths.push(`${title}: the right call.`);
+      wrongOf(r).forEach(w => gaps.push(`${title}: ${w}`));
     });
     if(typeof logWork === "function" && state.traineeId && !state.isAdmin){
       logWork({kind: "lab", dayId: S.day, toolId, label: `Day ${S.day} Live Simulation`, score: total,
         tier: total >= 85 ? "Proficient" : total >= 70 ? "Developing" : "Requires Remediation",
-        strengths: strengths.slice(0, 3), gaps: gaps.slice(0, 3), growth: growth.slice(0, 2),
+        strengths: strengths.slice(0, 3), gaps: gaps.slice(0, 6), growth: [],
         excerpt: res.map(r => `${r.e.subject}: ${S.ans[r.i] ? S.ans[r.i].text : "(not handled)"}`).join(" | ").slice(0, 700)});
       if(toolId && typeof bumpPracticeProgress === "function") await bumpPracticeProgress(toolId, total);
     }
@@ -267,9 +274,8 @@ function debriefHtml(){
       <div class="sim-db-list">${res.map(r => { const e = r.e, c = CH[e.ch] || CH.email, a = S.ans[r.i];
         return `<div class="sim-db-ev sim-${tone(r.total)}"><div class="sim-db-evh"><span class="sim-pill sim-${tone(r.total)}">${r.total}%</span><b>${c[0]} ${E(e.subject)}</b><small>${E(e.from)}</small></div>
           <dl><dt>What happened</dt><dd>${r.missed ? "Not handled before the shift ended." : `Your call: ${E(e.options[a.opt][0])}${r.timely ? "" : " (after the response window)"}.`}</dd>
-          <dt>Why</dt><dd>${E(e.why)}</dd>
-          ${r.pts.length ? `<dt>Your reply covered</dt><dd>${r.pts.map(p => `<span class="sim-kp ${p.ok ? "y" : "n"}">${p.ok ? "✓" : "✗"} ${E(p.label)}</span>`).join(" ")}</dd>` : ""}
-          <dt>What you could have done better</dt><dd>${r.call < 1 ? `The best call: ${E(e.options.slice().sort((x, y) => y[1] - x[1])[0][0])}. ` : ""}${E(e.better)}</dd></dl></div>`; }).join("")}</div>
+          <dt>What you did incorrectly</dt><dd>${wrongOf(r).length ? wrongOf(r).map(E).join(" ") : "Nothing: the right call, a complete reply, in time."}</dd></dl></div>`; }).join("")}</div>
+      <p class="sim-hint">This is an assessment: the debrief tells you what you did incorrectly. The correct calls aren't shown.</p>
       <div class="sim-brief-acts"><button type="button" class="btn btn-primary" onclick="EAPASim.close(true)">← Back to the lab</button></div>
       <p class="sim-hint">${state.traineeId && !state.isAdmin ? "Saved to your 🏅 Scorecard as this day's Practice Lab." : "Trainer preview: this run isn't saved."}</p></div></div>`;
 }
