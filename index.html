@@ -5243,7 +5243,7 @@ Return ONLY a JSON object with this exact shape, no other text:
   "keyInformationCaptured": "<1-2 sentence assessment of whether the trainee captured or confirmed the actual important details from the call>",
   "recommendedActionItems": ["<a concrete next step or follow-up the trainee should take>", "..."]
 }`;
-  const raw = await callAIJson(prompt, 500, undefined, "grading");
+  const raw = await callAIJson(prompt, 1000, undefined, "grading");
   return {
     activeListening: raw.activeListening || "",
     keyInformationCaptured: raw.keyInformationCaptured || "",
@@ -9080,7 +9080,7 @@ Return ONLY a JSON object with this exact shape, no other text:
   "blindspots": ["...", "..."],
   "growthSuggestions": ["...", "..."]
 }`;
-  const raw = await callAIJson(prompt, 900, undefined, "grading");
+  const raw = await callAIJson(prompt, 1600, undefined, "grading");
   const blufScore = Math.max(0, Math.min(25, Math.round(raw.blufScore||0)));
   const riskPrivilegeScore = Math.max(0, Math.min(25, Math.round(raw.riskPrivilegeScore||0)));
   const composureScore = Math.max(0, Math.min(25, Math.round(raw.composureScore||0)));
@@ -11206,7 +11206,7 @@ Return ONLY a JSON object with this exact shape, no other text:
   "blindspots": ["...", "..."],
   "growthSuggestions": ["...", "..."]
 }`;
-  const raw = await callAIJson(prompt, 900, undefined, "grading");
+  const raw = await callAIJson(prompt, 1600, undefined, "grading");
   const boundaryScore = Math.max(0, Math.min(25, Math.round(raw.boundaryScore||0)));
   const stressScore = Math.max(0, Math.min(25, Math.round(raw.stressScore||0)));
   const taskScore = Math.max(0, Math.min(25, Math.round(raw.taskScore||0)));
@@ -13602,7 +13602,7 @@ Return ONLY a JSON object with this exact shape, no other text:
   "endorsement": "one of exactly: 'Highly Endorsed', 'Endorsed', 'Specific Area to Improve', 'Not Yet Endorsed'"
 }`;
   try{
-    const review = await callAIJson(prompt, 700, undefined, "grading");
+    const review = await callAIJson(prompt, 1400, undefined, "grading");
     review.generatedAt = new Date().toISOString();
     rec.aiReview = review;
     await sharedSet("trainee:"+traineeId, rec);
