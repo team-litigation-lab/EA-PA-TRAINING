@@ -78,7 +78,16 @@ async function loadAll(){
   try{
     const keys = ((await inTime(Promise.resolve(C.list("trainee:")), LOAD_MS)) || []).map(k => typeof k === "string" ? k : k && (k.name || k.key)).filter(k => /^trainee:[^:]+$/.test(k || ""));
     const got = keys.length ? await inTime(Promise.resolve(C.getMany(keys)), LOAD_MS) : [];
-    if(keys.length && !answered(keys, got)) throw new Error("the trainee records didn't come back");
+    // a 100-key block that came back empty is asked once more; a short block (5 keys or fewer) still empty is keys the list
+    // names with no record behind them (a merged account removed a moment ago, KV's list lagging), not a failed read
+    for(let i = 0; Array.isArray(got) && i < keys.length; i += 100){
+      const blk = keys.slice(i, i + 100); if(got.slice(i, i + 100).some(v => v != null)) continue;
+      let again = null; try{ again = await inTime(Promise.resolve(C.getMany(blk)), LOAD_MS); }catch(e){}
+      if(Array.isArray(again) && again.length === blk.length && again.some(v => v != null)) again.forEach((v, j) => { got[i + j] = v; });
+      else if(blk.length <= 5) blk.forEach((k, j) => { got[i + j] = got[i + j] === undefined ? null : got[i + j]; });
+      else throw new Error("the trainee records didn't come back");
+    }
+    if(keys.length && !(Array.isArray(got) && got.length === keys.length)) throw new Error("the trainee records didn't come back");
     // merged into another account: not a second row (merged:<id> = {into})
     let merged = new Set();
     try{ const mk = ((await inTime(Promise.resolve(C.list("merged:")), LOAD_MS)) || []).map(k => typeof k === "string" ? k : k && (k.name || k.key)).filter(Boolean);
@@ -226,7 +235,8 @@ const st = document.createElement("style"); st.id = "lsh-scorecard"; st.textCont
 .lsc-t-ok{color:#166534;} .lsc-t-mid{color:#92400E;} .lsc-t-bad{color:#B42318;} .lsc-t-none{color:#8A90A6;}
 .lsc-res{display:inline-block;padding:3px 10px;border-radius:999px;font:800 13px/1.3 'Inter',sans-serif;white-space:nowrap;}
 .lsc-res.lsc-ok{background:#DCFCE7;color:#166534;} .lsc-res.lsc-bad{background:#FDECEC;color:#B42318;} .lsc-res.lsc-mid{background:#FEF3C7;color:#92400E;} .lsc-res.lsc-none{background:#EEF0F6;color:#4A5170;}
-.lsc-none{text-align:center;font-style:italic;}
+td.lsc-none{text-align:center;font-style:italic;}
+.lsc-sum .lsc-res{align-self:flex-start;}
 .lsc-sum{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px;}
 .lsc-sum > div{flex:1 1 150px;padding:10px 14px;border-radius:12px;background:#F6F7FB;display:flex;flex-direction:column;gap:4px;}
 .lsc-sum small{font:800 13px/1 'Inter',sans-serif;color:#4A5170;text-transform:uppercase;letter-spacing:.04em;} .lsc-sum b{font:900 22px/1.1 'Inter',sans-serif;}
