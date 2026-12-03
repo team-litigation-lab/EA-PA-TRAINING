@@ -14554,14 +14554,19 @@ function mergeExtraLessons(d){
   d.lessons = d.lessons.filter(l=>!l.__extra);
   (state.extraLessons[d.id]||[]).filter(l=>l.status==="published").forEach(l=>d.lessons.push(Object.assign({}, l, {__extra:true})));
 }
+// every day's three add-on records in ONE request (sharedGetMany), not three per day: 30 requests became 1
 async function loadPublishedContent(){
-  await Promise.all(DAYS.map(async d=>{
+  const keys = []; DAYS.forEach(d => keys.push("lessonx:day"+d.id, "extralessons:day"+d.id, "extraquiz:day"+d.id));
+  let vals = [];
+  try{ vals = await sharedGetMany(keys); }catch(err){ vals = []; /* add-on content is optional */ }
+  DAYS.forEach((d, i) => {
     try{
-      const e = await sharedGet("lessonx:day"+d.id); if(e && typeof e==="object") state.lessonExp[d.id] = e;
-      const x = await sharedGet("extralessons:day"+d.id); if(x && Array.isArray(x.lessons)){ state.extraLessons[d.id] = x.lessons; mergeExtraLessons(d); }
-      const q = await sharedGet("extraquiz:day"+d.id); if(q && Array.isArray(q.questions)){ state.extraQuiz = state.extraQuiz||{}; state.extraQuiz[d.id] = q.questions; mergeExtraQuiz(d); }
+      const e = vals[i*3], x = vals[i*3+1], q = vals[i*3+2];
+      if(e && typeof e==="object") state.lessonExp[d.id] = e;
+      if(x && Array.isArray(x.lessons)){ state.extraLessons[d.id] = x.lessons; mergeExtraLessons(d); }
+      if(q && Array.isArray(q.questions)){ state.extraQuiz = state.extraQuiz||{}; state.extraQuiz[d.id] = q.questions; mergeExtraQuiz(d); }
     }catch(err){ /* add-on content is optional */ }
-  }));
+  });
   state.contentLoaded = true;
 }
 function lessonExpansion(d, l){
