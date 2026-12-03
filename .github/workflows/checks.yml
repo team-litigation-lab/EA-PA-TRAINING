@@ -106,6 +106,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/deck-lab.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: Every Practice Lab activity is in a simulated tool, under its own message from Elias
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/lab-apps.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Every slide fits on one screen (laptop and large screen, every page of every day)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

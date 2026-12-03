@@ -85,7 +85,10 @@
   const __rtw = renderToolWizard;
   window.renderToolWizard = renderToolWizard = function(dayId, parts){
     let html = String(__rtw.apply(this, arguments));
-    const labels = (parts || []).map(p => p && p.label);
+    // the screens drawn are the wizard's own labels (toolState.wizardLabels, set as it draws): the parts handed to this
+    // wrapper may lack a screen another add-on adds (the ACT Email, first), which put every message one activity early
+    const own = typeof toolState !== "undefined" && toolState && Array.isArray(toolState.wizardLabels) ? toolState.wizardLabels : null;
+    const labels = own && own.length ? own : (parts || []).map(p => p && p.label);
     let i = -1;
     // each activity's screen: the message from Elias under its title (unless the activity already opens on one: Travel)
     html = html.replace(/(<div class="wizard-screen[^"]*"[^>]*>)([\s\S]*?)(?=<div class="wizard-screen|$)/g, (m, open, body) => {
