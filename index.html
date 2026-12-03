@@ -8868,6 +8868,8 @@ function gradeTierFor(score){
   return "Not Yet — Keep Building";
 }
 function displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : (t||""); }
+// every Practice Lab activity is an assessment: the report says what was done incorrectly, not the answers
+const ASSESSMENT_NOTE = `<div class="mindset-note"><b>Assessment result.</b> This activity is graded as an assessment: the notes below tell you what you did incorrectly. The correct answers aren't shown.</div>`;
 function mindsetNote(score){
   if(score >= 85) return "";
   return `<div class="mindset-note"><b>${score>=65 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=65 ? "You're close. The notes below show the better way to handle the parts that fell short." : "This isn't a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;
@@ -8888,8 +8890,9 @@ async function runRubricEvaluation(exerciseLabel, exerciseContext, submissionTex
     const err = new Error(quality.msg); err.invalidInput = true; throw err;
   }
   state.lastLabAttempt = null;
-  criteriaNotes = (criteriaNotes||"") + (opts.assessment
-    ? " FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (the event or item, and what about their decision was wrong), in neutral words. Never give the correct decision, the right person, the right time or how to fix it, and never list a miss they could look up (no answer key). growthSuggestions must be an empty array."
+  // every Practice Lab activity is an assessment (opts.assessment:false keeps the old coaching style)
+  criteriaNotes = (criteriaNotes||"") + (opts.assessment !== false
+    ? " FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (the event or item, and what about their decision was wrong), in neutral words. Never give the correct answer, the correct decision, a rewritten or model version, the right person, the right time or how to fix it (no answer key). growthSuggestions must be an empty array."
     : " FEEDBACK STYLE: frame every gap as 'not yet' or 'not this way — here is the better way', never as a flat 'no' or a verdict on the person; each blindspot must point to a concrete next step.");
   const prompt = `You are an automated competency evaluator grading a trainee Executive Assistant's submission for a legal-industry EA training program. Grade rigorously and realistically — a submission that is merely present or generic should score low; do not award high marks simply because something was submitted. Vary scores genuinely based on submission quality; do not default to the same score every time.
 
@@ -8933,7 +8936,7 @@ Return ONLY a JSON object with this exact shape, no other text:
     gradeTier: gradeTierFor(totalScore),
     strengths: Array.isArray(raw.strengths) ? raw.strengths : [],
     blindspots: Array.isArray(raw.blindspots) ? raw.blindspots : [],
-    growthSuggestions: Array.isArray(raw.growthSuggestions) ? raw.growthSuggestions : []
+    growthSuggestions: opts.assessment !== false || !Array.isArray(raw.growthSuggestions) ? [] : raw.growthSuggestions
   };
 }
 // Day 2's Practice Lab scores against a fixed checklist instead of calling Gemini, so it works
@@ -8954,8 +8957,9 @@ function checklistRubric(submissionText, checks){
     accuracyScore:got.accuracy, presenceScore:got.presence, riskScore:got.risk, efficiencyScore:got.efficiency, totalScore,
     gradeTier: gradeTierFor(totalScore),
     strengths: checks.filter(c=>c.ok && c.good).map(c=>c.good).slice(0,4),
-    blindspots: fixes.slice(0,4),
-    growthSuggestions: fixes.length ? ["Not yet — rework the points above, then run it again."] : ["Strong work. Try the same approach on a messier, longer email next."]
+    // an assessment: name what was missed, never the fix (c.fix holds the answer, so it isn't shown)
+    blindspots: checks.filter(c=>!c.ok).map(c=>c.miss || (c.good ? "Missed: " + c.good.charAt(0).toLowerCase() + c.good.slice(1) : "")).filter(Boolean).slice(0,4),
+    growthSuggestions: []
   };
 }
 const wordCount = (t)=>String(t||"").split(/\s+/).filter(Boolean).length;
@@ -9028,6 +9032,8 @@ Score this performance on a 100-point rubric across these four EQUALLY weighted 
 
 A generic or minimal-effort performance should score well below 70 overall. Reserve 85+ for genuinely strong performance across all four categories, not just adequate.
 
+FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (point to the moment in the call), in neutral words. Never give the correct line, a model response, or how to fix it. growthSuggestions must be an empty array.
+
 Return ONLY a JSON object with this exact shape, no other text:
 {
   "blufScore": <integer 0-25>,
@@ -9049,7 +9055,7 @@ Return ONLY a JSON object with this exact shape, no other text:
     gradeTier: gradeTierFor(totalScore),
     strengths: Array.isArray(raw.strengths) ? raw.strengths : [],
     blindspots: Array.isArray(raw.blindspots) ? raw.blindspots : [],
-    growthSuggestions: Array.isArray(raw.growthSuggestions) ? raw.growthSuggestions : []
+    growthSuggestions: []   // an assessment: what was wrong, not how to fix it
   };
 }
 function renderRoleplayEvaluationReport(report){
@@ -9070,7 +9076,7 @@ function renderRoleplayEvaluationReport(report){
           </div>
         </div>
       </div>
-      ${mindsetNote(report.totalScore)}
+      ${ASSESSMENT_NOTE}
       ${report.strengths.length ? `
       <div class="eval-section">
         <b>Strengths</b>
@@ -9078,10 +9084,10 @@ function renderRoleplayEvaluationReport(report){
       </div>` : ""}
       ${report.blindspots.length ? `
       <div class="eval-section">
-        <b>Not this way — what to change</b>
+        <b>What you did incorrectly</b>
         <ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
       </div>` : ""}
-      ${report.growthSuggestions.length ? `
+      ${false ?  `
       <div class="eval-section">
         <b>Growth Suggestions</b>
         <ul>${report.growthSuggestions.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
@@ -9108,7 +9114,7 @@ function renderEvaluationReport(report, dayId){
           </div>
         </div>
       </div>
-      ${mindsetNote(report.totalScore)}
+      ${dayId ? ASSESSMENT_NOTE : mindsetNote(report.totalScore)}
       ${report.strengths.length ? `
       <div class="eval-section">
         <b>Strengths</b>
@@ -9116,10 +9122,10 @@ function renderEvaluationReport(report, dayId){
       </div>` : ""}
       ${report.blindspots.length ? `
       <div class="eval-section">
-        <b>Not this way — what to change</b>
+        <b>${dayId ? "What you did incorrectly" : "Not this way — what to change"}</b>
         <ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
       </div>` : ""}
-      ${report.growthSuggestions.length ? `
+      ${report.growthSuggestions.length && !(dayId) ?  `
       <div class="eval-section">
         <b>Growth Suggestions</b>
         <ul>${report.growthSuggestions.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
@@ -10105,7 +10111,7 @@ async function submitCalendar(){
     toolState.calPlanReport = report;
     resultEl.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Assessment Result — The Week You Built</b>`
       + `<p style="font-size:12.8px;color:var(--ink-soft);margin:0 0 10px;">This is an assessment: below is what you did well and what you did incorrectly. The correct plan isn't shown.</p>`
-      + renderEvaluationReport(report, 3).replace("<b>Not this way — what to change</b>", "<b>What you did incorrectly</b>")
+      + renderEvaluationReport(report, 3)
       + `<button class="btn btn-navy btn-sm" style="margin-top:12px;" onclick="downloadCalendarPdf()">⬇ Download My Work</button>`;
     await bumpPracticeProgress("calendar", report.totalScore);
     if(report.totalScore>=85) burstConfetti();
@@ -11144,6 +11150,8 @@ Score this performance on a 100-point rubric across these four EQUALLY weighted 
 
 A generic or minimal-effort performance should score well below 70 overall. Reserve 85+ for genuinely strong performance across all four categories, not just adequate.
 
+FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (point to the moment in the call), in neutral words. Never give the correct line, a model response, or how to fix it. growthSuggestions must be an empty array.
+
 Return ONLY a JSON object with this exact shape, no other text:
 {
   "boundaryScore": <integer 0-25>,
@@ -11165,7 +11173,7 @@ Return ONLY a JSON object with this exact shape, no other text:
     gradeTier: gradeTierFor(totalScore),
     strengths: Array.isArray(raw.strengths) ? raw.strengths : [],
     blindspots: Array.isArray(raw.blindspots) ? raw.blindspots : [],
-    growthSuggestions: Array.isArray(raw.growthSuggestions) ? raw.growthSuggestions : []
+    growthSuggestions: []   // an assessment: what was wrong, not how to fix it
   };
 }
 function renderIntakeCallEvaluationReport(report){
@@ -11186,7 +11194,7 @@ function renderIntakeCallEvaluationReport(report){
           </div>
         </div>
       </div>
-      ${mindsetNote(report.totalScore)}
+      ${ASSESSMENT_NOTE}
       ${report.strengths.length ? `
       <div class="eval-section">
         <b>Strengths</b>
@@ -11194,10 +11202,10 @@ function renderIntakeCallEvaluationReport(report){
       </div>` : ""}
       ${report.blindspots.length ? `
       <div class="eval-section">
-        <b>Not this way — what to change</b>
+        <b>What you did incorrectly</b>
         <ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
       </div>` : ""}
-      ${report.growthSuggestions.length ? `
+      ${false ?  `
       <div class="eval-section">
         <b>Growth Suggestions</b>
         <ul>${report.growthSuggestions.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
@@ -15349,7 +15357,7 @@ Do not evaluate filing or security awareness — those are scored separately and
     );
     e.reportCard = report;
     e.report = `<b>Strengths</b><ul>${report.strengths.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` +
-      (report.blindspots.length ? `<b>Not this way — what to change</b><ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` : "") +
+      (report.blindspots.length ? `<b>What you did incorrectly</b><ul>${report.blindspots.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` : "") +
       (report.growthSuggestions.length ? `<b>Growth Suggestions</b><ul>${report.growthSuggestions.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` : "");
     rubricScore = report.totalScore;
   }catch(err){
