@@ -10154,16 +10154,16 @@ function initFinancial(body){
   toolState.wizardIndex = 0;
   const partA = `
     <h3 style="margin:0 0 10px;color:var(--navy);font-size:15px;">A. Client Trust Ledger Reconciliation</h3>
-    <p style="font-size:12.8px;color:var(--ink-soft);margin:0 0 10px;">Edit the figures if you'd like to try your own numbers, then check the closing balance.</p>
+    <p style="font-size:12.8px;color:var(--ink-soft);margin:0 0 10px;">Reconcile the ledger: work out the closing balance from these figures and enter it. One try: it's an assessment.</p>
     <div class="card" style="padding:16px 20px;">
       ${SOA_DATA.map((f,i)=>`
         <div class="field-row">
-          <label>${esc(f.label)} ${f.sign<0?'(subtract)':''}</label>
-          <input type="number" id="soa${i}" value="${f.value}" oninput="recalcSoa()">
+          <label>${esc(f.label)}</label>
+          <input type="text" id="soa${i}" value="$${f.value.toLocaleString()}" readonly tabindex="-1" style="background:#F6F7FB;">
         </div>`).join("")}
-      <div class="calc-total"><span>Closing Balance</span><span id="soaTotal">$0</span></div>
+      <div class="field-row calc-total"><label for="soaTotalIn"><b>Closing Balance</b> (your answer)</label><input type="number" id="soaTotalIn" placeholder="$" oninput="recalcSoa()"></div>
     </div>
-    <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="checkSoa()">Check Answer</button>
+    <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="checkSoa()">Submit My Answer</button>
     <div id="soaFeedback" style="margin-top:8px;font-size:13px;"></div>
   `;
   const partB = `
@@ -10564,21 +10564,21 @@ async function reviewComplianceAuditResponse(){
   }
 }
 window.reviewComplianceAuditResponse = reviewComplianceAuditResponse;
+// the trainee's own closing balance (the sheet no longer adds the figures up for them)
 function recalcSoa(){
-  let total=0;
-  SOA_DATA.forEach((f,i)=>{
-    const v=Number(document.getElementById(`soa${i}`).value)||0;
-    total += f.sign*v;
-  });
-  document.getElementById("soaTotal").textContent = "$"+total.toLocaleString();
-  toolState.soaTotal = total;
+  const el = document.getElementById("soaTotalIn"), v = el ? String(el.value).trim() : "";
+  toolState.soaTotal = v === "" ? null : Number(v);
 }
 window.recalcSoa = recalcSoa;
 async function checkSoa(){
   const el=document.getElementById("soaFeedback");
-  const ok = toolState.soaTotal === SOA_ANSWER;
+  recalcSoa();
+  if(toolState.soaTotal === null || !isFinite(toolState.soaTotal)){ toast("Enter the closing balance you worked out first."); return; }
+  if(!(await useLabAttempt(7, "checkSoa"))) return;
+  toolState.soaSubmitted = toolState.soaTotal;
+  const ok = Math.abs(toolState.soaTotal - SOA_ANSWER) < 0.005;
   el.innerHTML = ok
-    ? `<span style="color:var(--success);">✅ Correct — closing balance is $${SOA_ANSWER.toLocaleString()}.</span>`
+    ? `<span style="color:var(--success);">✅ Correct.</span>`
     : `<span style="color:var(--danger);">❌ Incorrect: that closing balance doesn't reconcile with the ledger's original figures.</span>`;
   await bumpPracticeProgress("financial", ok?100:60);
 }
@@ -10587,9 +10587,9 @@ async function downloadFinancialPdf(){
   await ensureTraineeName();
   const soaLines = SOA_DATA.map((f,i)=>{
     const v = Number(document.getElementById(`soa${i}`).value)||0;
-    return `   ${f.label}${f.sign<0?" (subtract)":""}: $${v.toLocaleString()}`;
+    return `   ${f.label}: $${f.value.toLocaleString()}`;
   });
-  const closing = document.getElementById("soaTotal").textContent;
+  const closing = toolState.soaSubmitted == null ? "(not submitted)" : "$" + Number(toolState.soaSubmitted).toLocaleString() + (Math.abs(toolState.soaSubmitted - SOA_ANSWER) < 0.005 ? " ✓" : " ✗ incorrect");
   const a = toolState.audit || {statuses:{}, errorTypes:{}};
   const auditLines = INVOICE_QUEUE.map((inv,i)=>{
     const your = a.statuses[i] || "(not classified)";
@@ -10643,12 +10643,15 @@ function tripHardChecks(){
   const d = t.day || {};
   const HEARING = 9*60;
   const checks = [];
-  const add = (ok, label, fix) => checks.push({ok, label, fix});
+  // each check carries the part of the trip it belongs to (sec): the trainee is told which part falls short, not the rule
+  let sec = "The booking";
+  const add = (ok, label, fix) => checks.push({ok, label, fix, sec});
   const num = v => { const n = parseFloat(String(v||"").replace(/[^0-9.]/g, "")); return isFinite(n) ? n : null; };
   const why = (t.flightWhy || "") + " " + (t.hotelWhy || "");
   add(!!f, "The flight out is identified", "No flight entered: the airline and flight number, the day and the times.");
   add(!!h, "The hotel is identified", "No hotel entered.");
   if(f){
+    sec = "The flight out";
     const dep = tripMinutes(fl.dep), arr = tripMinutes(fl.arr), fare = num(fl.fare);
     add(fl.day==="Wednesday", "He is on the ground the night before, not travelling on hearing morning", `The flight is on ${fl.day || "no day given"}. One delay on hearing morning and the tribunal starts without him.`);
     add(fl.stops==="0", "Nonstop, as the policy requires", fl.stops ? "It connects: a missed connection the night before a fixed hearing is the whole trip (or write the reason on file)." : "Say whether it's nonstop.");
@@ -10659,13 +10662,16 @@ function tripHardChecks(){
     add(/free|refund|flex/i.test(fl.terms||""), "The fare can change if the hearing moves", `Change terms: ${fl.terms || "not given"}.`);
   }
   const rdep = tripMinutes(ret.dep);
+  sec = "The flight home";
   add(!!ret.name && rdep!==null && rdep >= 17*60, "Flight home Friday evening, after the 2:00 PM client meeting", !ret.name ? "No flight home entered." : `Leaving at ${tripFmt(ret.dep)} doesn't clear a 2:00 PM meeting and the ride to the airport.`);
   // 🚗 ground transport, every leg
+  sec = "Ground transport";
   const arrIn = tripMinutes(fl.arr), gin = tripMinutes((gt.in||{}).time), gout = tripMinutes((gt.out||{}).time);
   add(!!(gt.in||{}).mode && gin!==null && (arrIn===null || gin >= arrIn), "A ride is booked from the airport to the hotel when he lands", !(gt.in||{}).mode ? "Nothing booked from the airport: he lands and stands at the curb." : "The pickup time is before he lands.");
   add(!!(gt.thu||{}).mode, "Thursday's ride to the Keller Center is booked (he carries an exhibit case)", "No car or ride booked for hearing morning.");
   add(!!(gt.out||{}).mode && gout!==null && (rdep===null || rdep - gout >= 90), "A ride to the airport Friday, with 90+ minutes before the flight", !(gt.out||{}).mode ? "Nothing booked to the airport Friday." : "The pickup leaves under 90 minutes before the flight home.");
   if(h){
+    sec = "The hotel";
     const walk = num(ht.walk), rate = num(ht.rate);
     add(walk!==null && walk <= 15, "Hotel within a 15-minute walk of the Keller Center", walk===null ? "How far is it from the Keller Center?" : `${walk} minutes away: morning traffic decides whether he makes a fixed hearing.`);
     add(rate!==null && rate <= 320, "Within the $320 a night cap", rate===null ? "No nightly rate entered." : `$${rate} a night is over the cap.`);
@@ -10673,6 +10679,7 @@ function tripHardChecks(){
     add(/paleo|dairy|egg|protein|grill|meat|fish|salad|veg/i.test(ht.food||""), "Somewhere he can eat strict Paleo, zero dairy", "Say what he'll eat: the hotel kitchen, room service or a nearby place that does Paleo.");
   }
   const arrive = tripMinutes(d.arrive), car = tripMinutes(d.wake), prep = tripMinutes(d.prep), debrief = tripMinutes(d.debrief);
+  sec = "Thursday's day sheet";
   add(arrive!==null, "Thursday morning is laid out", "The day sheet is empty — no arrival time at the Keller Center.");
   if(arrive!==null){
     add(arrive <= HEARING-30, "At the Keller Center 30+ minutes before the hearing", `Arriving ${tripFmt(d.arrive)} for a 9:00 AM hearing — counsel checks in 30 minutes before.`);
@@ -10694,8 +10701,9 @@ async function checkTripPlan(){
   el.innerHTML = `
     <div class="card" style="padding:16px 18px;margin-top:14px;">
       <b style="color:var(--navy);font-size:13.5px;">${passed} of ${checks.length} held up</b>
-      <p style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 10px;">These are the trip's hard constraints — the tribunal's time, the firm's caps, how he travels. Change anything above and check again; nothing is graded yet.</p>
-      ${checks.map(c=>`<div class="trip-check ${c.ok?'ok':'bad'}"><span>${c.ok?"✓":"✕"}</span><div><b>${esc(c.label)}</b>${c.ok?"":`<span>${esc(c.fix)}</span>`}</div></div>`).join("")}
+      <p style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 10px;">Checked against the trip's hard constraints in the brief. Below is each part of the trip and how many of its constraints aren't met; which ones, and the fix, are for you to find in the brief. Change anything above and check again; nothing is graded yet.</p>
+      ${[...new Set(checks.map(c=>c.sec))].map(sc=>{ const cs = checks.filter(c=>c.sec===sc), miss = cs.filter(c=>!c.ok).length;
+        return `<div class="trip-check ${miss?'bad':'ok'}"><span>${miss?"✕":"✓"}</span><div><b>${esc(sc)}</b><span>${miss ? `${miss} of ${cs.length} constraint${cs.length===1?"":"s"} not met` : "every constraint met"}</span></div></div>`; }).join("")}
     </div>`;
   t.checked = true;
   t.hardScore = Math.round(passed/checks.length*100);
@@ -10767,7 +10775,8 @@ async function downloadTravelPdf(){
   const lines = [`## ${TRIP_BRIEF.title}`, TRIP_BRIEF.text, "---", "## What I Booked And Why"];
   tripSummaryText().split("\n").forEach(l=>lines.push(l));
   lines.push("---", "## Hard Constraints");
-  checks.forEach(c=>lines.push(`${c.ok?"MET":"MISSED"} — ${c.label}${c.ok?"":"  («"+c.fix+"»)"}`));
+  [...new Set(checks.map(c=>c.sec))].forEach(sc=>{ const cs = checks.filter(c=>c.sec===sc), miss = cs.filter(c=>!c.ok).length;
+    lines.push(`${sc}: ${miss ? `${miss} of ${cs.length} constraints not met` : "every constraint met"}`); });
   if(toolState.tripReport) lines.push("---", "## Review",
     `Score: ${toolState.tripReport.totalScore}/100 (${toolState.tripReport.gradeTier})`,
     ...(toolState.tripReport.strengths||[]).map(x=>`+ ${x}`),
@@ -17059,13 +17068,16 @@ function initSocial10(body){
   const partC = `
     <h3 style="margin:0 0 6px;color:var(--navy);font-size:15px;">C. Campaign Math</h3>
     <div class="card" style="padding:16px 20px;">
-      <div class="field-row"><label>Total Spend ($)</label><input type="number" id="s10Spend" value="${CAMPAIGN_DATA.spend}" oninput="recalcS10Campaign()"></div>
-      <div class="field-row"><label>Leads Generated</label><input type="number" id="s10Leads" value="${CAMPAIGN_DATA.leads}" oninput="recalcS10Campaign()"></div>
-      <div class="field-row"><label>Product Price ($)</label><input type="number" id="s10Price" value="${CAMPAIGN_DATA.productPrice}" oninput="recalcS10Campaign()"></div>
-      <div class="calc-total" style="font-size:13px;"><span>Cost per Lead</span><span id="s10Cpl" class="mono">$0</span></div>
-      <div class="calc-total" style="font-size:13px;border-top:none;padding-top:4px;"><span>Revenue (all leads convert)</span><span id="s10Rev" class="mono">$0</span></div>
-      <div class="calc-total"><span>ROI</span><span id="s10Roi">0%</span></div>
+      <p style="font-size:12.8px;color:var(--ink-soft);margin:0 0 10px;">Work out the campaign's numbers from the figures below and enter them. One try: it's an assessment.</p>
+      <div class="field-row"><label>Total Spend ($)</label><input type="text" id="s10Spend" value="${CAMPAIGN_DATA.spend}" readonly tabindex="-1" style="background:#F6F7FB;"></div>
+      <div class="field-row"><label>Leads Generated</label><input type="text" id="s10Leads" value="${CAMPAIGN_DATA.leads}" readonly tabindex="-1" style="background:#F6F7FB;"></div>
+      <div class="field-row"><label>Product Price ($)</label><input type="text" id="s10Price" value="${CAMPAIGN_DATA.productPrice}" readonly tabindex="-1" style="background:#F6F7FB;"></div>
+      <div class="field-row"><label for="s10Cpl"><b>Cost per Lead ($)</b> (your answer)</label><input type="number" step="any" id="s10Cpl"></div>
+      <div class="field-row"><label for="s10Rev"><b>Revenue, if every lead converts ($)</b> (your answer)</label><input type="number" step="any" id="s10Rev"></div>
+      <div class="field-row"><label for="s10Roi"><b>ROI (%)</b> (your answer)</label><input type="number" step="any" id="s10Roi"></div>
     </div>
+    <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="checkS10Campaign()">Submit My Answers</button>
+    <div id="s10CampaignResult" style="margin-top:8px;font-size:13px;"></div>
   `;
   const partD = `
     <h3 style="margin:0 0 6px;color:var(--navy);font-size:15px;">D. Build a Brand Kit</h3>
@@ -17134,18 +17146,30 @@ async function checkS10Versions(){
 }
 window.checkS10Versions = checkS10Versions;
 
-function recalcS10Campaign(){
-  const spend = Number(document.getElementById("s10Spend").value)||0;
-  const leads = Number(document.getElementById("s10Leads").value)||0;
-  const price = Number(document.getElementById("s10Price").value)||0;
-  const cpl = leads ? spend/leads : 0;
+// Campaign Math is the trainee's own working: they enter cost per lead, revenue and ROI, checked once (an assessment:
+// each answer is marked right or wrong, never given)
+function s10CampaignKey(){
+  const {spend, leads, productPrice: price} = CAMPAIGN_DATA;
   const revenue = leads*price;
-  const roi = spend ? ((revenue-spend)/spend)*100 : 0;
-  document.getElementById("s10Cpl").textContent = "$"+cpl.toLocaleString(undefined,{maximumFractionDigits:2});
-  document.getElementById("s10Rev").textContent = "$"+revenue.toLocaleString(undefined,{maximumFractionDigits:2});
-  document.getElementById("s10Roi").textContent = roi.toLocaleString(undefined,{maximumFractionDigits:1})+"%";
+  return {cpl: leads ? spend/leads : 0, revenue, roi: spend ? (revenue-spend)/spend*100 : 0};
 }
+function recalcS10Campaign(){}   // (kept for older saved pages: the sheet no longer works the numbers out)
 window.recalcS10Campaign = recalcS10Campaign;
+async function checkS10Campaign(){
+  const val = id => { const v = String((document.getElementById(id)||{}).value||"").replace(/[$,%\s]/g, ""); return v === "" ? null : Number(v); };
+  const got = {cpl: val("s10Cpl"), revenue: val("s10Rev"), roi: val("s10Roi")};
+  if(Object.values(got).some(v=>v===null || !isFinite(v))){ toast("Enter all three: cost per lead, revenue and ROI."); return; }
+  if(!(await useLabAttempt(10, "checkS10Campaign"))) return;
+  const key = s10CampaignKey();
+  const ok = {cpl: Math.abs(got.cpl-key.cpl) <= 0.01, revenue: Math.abs(got.revenue-key.revenue) <= 0.5, roi: Math.abs(got.roi-key.roi) <= 0.5};
+  const n = Object.values(ok).filter(Boolean).length, score = Math.round(n/3*100);
+  toolState.s10.campaign = {got, ok, score};
+  const L = {cpl: "Cost per lead", revenue: "Revenue", roi: "ROI"};
+  document.getElementById("s10CampaignResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${n}/3 correct (${score}%)</b>
+    <div style="margin-top:6px;">${Object.keys(L).map(k=>`${L[k]}: ${ok[k]?"✅ correct":"❌ incorrect"}`).join(" · ")}</div>`;
+  await bumpPracticeProgress("socialmedia10", score);
+}
+window.checkS10Campaign = checkS10Campaign;
 
 async function reviewS10BrandKit(){
   const fields = {
@@ -17209,9 +17233,9 @@ async function downloadSocial10Pdf(){
   });
   lines.push("---", "## C. Campaign Math",
     `Spend: $${document.getElementById("s10Spend").value}, Leads: ${document.getElementById("s10Leads").value}, Price: $${document.getElementById("s10Price").value}`,
-    `Cost per Lead: ${document.getElementById("s10Cpl").textContent}`,
-    `Revenue: ${document.getElementById("s10Rev").textContent}`,
-    `ROI: ${document.getElementById("s10Roi").textContent}`);
+    `Cost per Lead: ${document.getElementById("s10Cpl").value || "(not entered)"} ${(toolState.s10.campaign||{ok:{}}).ok.cpl===undefined ? "" : toolState.s10.campaign.ok.cpl ? "✓" : "✗ incorrect"}`,
+    `Revenue: ${document.getElementById("s10Rev").value || "(not entered)"} ${(toolState.s10.campaign||{ok:{}}).ok.revenue===undefined ? "" : toolState.s10.campaign.ok.revenue ? "✓" : "✗ incorrect"}`,
+    `ROI: ${document.getElementById("s10Roi").value || "(not entered)"}% ${(toolState.s10.campaign||{ok:{}}).ok.roi===undefined ? "" : toolState.s10.campaign.ok.roi ? "✓" : "✗ incorrect"}`);
   buildAndSavePdf("LSH EA PA Track", "Social Media Metrics Lab — Results", lines, "LSH_Social_Media_Lab");
 }
 window.downloadSocial10Pdf = downloadSocial10Pdf;
