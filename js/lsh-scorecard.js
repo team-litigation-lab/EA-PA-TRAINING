@@ -384,7 +384,7 @@ td.lsc-none{text-align:center;font-style:italic;}
 .lsc-parts-d > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;font:800 18px/1.3 'Poppins','Inter',sans-serif;color:#fff;background:#1E2340;border-left:6px solid #DB8437;border-radius:8px;padding:10px 14px;}
 .lsc-parts-d > summary::-webkit-details-marker{display:none;}
 .lsc-parts-d > summary:hover{background:#2A3160;}
-.lsc-parts-d[open] > summary{color:#fff;background:#B5651F;border-left-color:#1E2340;border-radius:8px 8px 0 0;}
+.lsc-parts-d[open] > summary{color:#fff;background:#1F5FAD;border-left-color:#DB8437;border-radius:8px 8px 0 0;}
 .lsc-pd-arr::before{content:"▸";font-size:20px;} .lsc-parts-d[open] .lsc-pd-arr::before{content:"▾";} .lsc-parts-d > .lsc-parts{margin-top:6px;}
 .lsc-rubric .lsc-bar{display:block;height:6px;margin:6px auto 0;max-width:80px;border-radius:3px;background:#E3E6EE;overflow:hidden;} .lsc-rubric .lsc-bar i{display:block;height:100%;background:#1E2340;}
 @media (max-width:760px){ .lsc-pt-t col.lsc-c1{width:120px;} .lsc-pt-t col.lsc-c2{width:72px;} .lsc-pt-t{font-size:15px;} .lsc-pt-name{font-size:20px;}
