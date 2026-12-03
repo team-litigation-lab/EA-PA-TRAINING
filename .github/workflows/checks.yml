@@ -126,6 +126,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/booking-desk.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: A Crisis Roleplay's one try lasts until its debrief is graded
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/roleplay-try.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Every slide fits on one screen (laptop and large screen, every page of every day)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
