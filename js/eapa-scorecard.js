@@ -13,6 +13,9 @@
      3. 🏆 Ranking          the batch, ranked on the same score as the dashboard's Ranking card (rankOverall):
                             others as first name + last initial, with Week 1 / Week 2 scores beside the overall.
    👁 Trainee view (an admin previewing) shows the page too, from this browser's own progress, with a note.
+   The trainee's 🏅 Scorecard page is now the standard LSH Scorecard's (LSHScorecard.mineHtml(), js/lsh-scorecard.js set up in
+   js/eapa-scorecard-setup.js), with 📊 Weekly Progress and 🏆 Ranking under it (theWeeks); the three tables above are what
+   Admin → Trainee Audit → View Detail shows.
    Scores read: day-progress (Knowledge Check best, random task), quick-check-answers, practice-progress (each
    Practice Lab's best, by the days it relates to) and feedback:<id> (only what the trainer sent, for a trainee).
    ============================================================ */
@@ -235,14 +238,16 @@ function passBand(rows){
 }
 function sections(o){
   // o: {rows, fb, mode, you, meRec, pool, rankNote}
-  // a trainee sees their own scorecard the way the admin sees it (js/eapa-cm-scorecard.js): 🎯 Focus on and 📅 Day scores,
-  // each activity's score and feedback, the trainer feedback sent to them; then the weekly progress with the batch's, and the ranking
-  const mine = o.you && o.mode === "trainee" && window.EAPACM && EAPACM.mine;
+  // (Admin → View Detail; a trainee's own page is the standard 🏅 My Scorecard, then theWeeks)
   return `${tiles(o.rows, o.pool, o.meRec)}
     ${o.you ? passBand(o.rows) : ""}
     <p class="sc-summary">${e(summaryLine(o.rows, o.pool, o.meRec, o.you))}</p>
-    ${mine ? `<section class="sc-sec sc-mine">${EAPACM.mine()}</section>` : `<section class="sc-sec"><h3>🏅 Score Card</h3><p class="sc-note">Every score, day by day, with the trainer's feedback beside it. Scores are on a 1–5 scale (5 = 100%, 3.5 passes); a day's score counts every activity of the day, one not done as 0. Green 4.3+ · amber 3.5–4.2 · orange below 3.5. Hover a score to see how it was worked out.</p>${scoreCardHtml(o.rows, o.fb, o.mode, o.you)}</section>`}
-    <section class="sc-sec"><h3>📊 Weekly Progress</h3><p class="sc-note">Week 1 is Days 1–5, Week 2 is Days 6–10. The week score uses the same formula as the ranking; the batch average is everyone in the batch who has started that week.</p>${weeklyHtml(o.rows, o.meRec, o.pool, o.you)}</section>
+    <section class="sc-sec"><h3>🏅 Score Card</h3><p class="sc-note">Every score, day by day, with the trainer's feedback beside it. Scores are on a 1–5 scale (5 = 100%, 3.5 passes); a day's score counts every activity of the day, one not done as 0. Green 4.3+ · amber 3.5–4.2 · orange below 3.5. Hover a score to see how it was worked out.</p>${scoreCardHtml(o.rows, o.fb, o.mode, o.you)}</section>
+    ${theWeeks(o)}`;
+}
+// 📊 Weekly Progress and 🏆 Ranking: under the trainee's 🏅 My Scorecard (the standard's page), and in View Detail
+function theWeeks(o){
+  return `<section class="sc-sec"><h3>📊 Weekly Progress</h3><p class="sc-note">Week 1 is Days 1–5, Week 2 is Days 6–10. The week score uses the same formula as the ranking; the batch average is everyone in the batch who has started that week.</p>${weeklyHtml(o.rows, o.meRec, o.pool, o.you)}</section>
     <section class="sc-sec"><h3>🏆 Ranking${o.batch ? ` · Batch ${e(o.batch)}` : ""}</h3><p class="sc-note">Score = 35% days completed · 25% Knowledge Checks · 25% Practice Lab · 15% random tasks (40/30/30 until a task is graded).${o.you ? " Other trainees show as first name and last initial." : ""}</p>${rankingHtml(o.pool, o.meRec, o.rankNote, o.you)}</section>`;
 }
 
@@ -284,12 +289,13 @@ function renderScorecardPage(){
   const fb = {}; Object.entries(state.myFeedback || {}).forEach(([k,v])=>{ fb[k] = Object.assign({status:"sent"}, v); });
   return `<div class="sc-page">
     ${preview ? `<div class="sc-preview">👁 <b>Trainee view preview</b> — a trainee sees their own scores, their trainer's feedback and their batch here. Shown below: this browser's own progress${rk && rk.recs && rk.recs.length ? ", and every approved trainee in the ranking" : ""}.</div>` : ""}
-    <div class="sc-head"><div><h1>🏅 My Scorecard</h1><p>Your scores, weekly progress, ranking and trainer feedback — all in one place.</p></div>
+    ${window.LSHScorecard ? `${LSHScorecard.mineHtml()}${theWeeks({rows, mode:"trainee", you:true, meRec, pool, rankNote, batch: rk && rk.batch})}`
+      : `<div class="sc-head"><div><h1>🏅 My Scorecard</h1><p>Your scores, weekly progress, ranking and trainer feedback — all in one place.</p></div>
       <button type="button" class="btn btn-ghost btn-sm" onclick="scRefresh()">↻ Refresh</button></div>
-    ${sections({rows, fb, mode:"trainee", you:true, meRec, pool, rankNote, batch: rk && rk.batch})}
+    ${sections({rows, fb, mode:"trainee", you:true, meRec, pool, rankNote, batch: rk && rk.batch})}`}
   </div>`;
 }
-window.scRefresh = function(){ state.scRank = null; state.feedbackLoadedAt = 0; if(typeof loadTraineeRanking === "function" && isTrainee()) loadTraineeRanking(true); render(); };
+window.scRefresh = function(){ if(window.LSHScorecard) LSHScorecard.reloadMine(); state.scRank = null; state.feedbackLoadedAt = 0; if(typeof loadTraineeRanking === "function" && isTrainee()) loadTraineeRanking(true); render(); };
 
 /* ---------- admin: View Detail → 🏅 Scorecard ---------- */
 function renderAdminScorecard(rec){
@@ -331,7 +337,7 @@ window.EXTRA_ROUTE_LABELS = Object.assign(window.EXTRA_ROUTE_LABELS || {}, {scor
 window.renderScorecardPage = renderScorecardPage;
 // (the week and overall scores, for Admin → 🏆 Rankings & Progress Report: js/eapa-admin-shell.js)
 window.eapaScores = {WEEKS, scoreOver, ranked, rankingHtml};
-window.EAPAScore = {dayRow, scoreOver, dayTotal, five};   // (the Admin 🏅 Scorecards table, js/eapa-cm-scorecard.js)
+window.EAPAScore = {dayRow, scoreOver, autoRemark, dayTotal, five};   // (EA PA's grading for the standard 🏅 Scorecard: js/eapa-cm-scorecard.js, js/eapa-scorecard-setup.js)
 if(typeof renderTopbar === "function"){
   const __top = renderTopbar;
   renderTopbar = function(){
