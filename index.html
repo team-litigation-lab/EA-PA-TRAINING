@@ -3129,7 +3129,7 @@ const PRACTICE_TOOLS = [
   {id:"forcemultiplier2", icon:"⚡", title:"The Force Multiplier Challenge", relates:"Day 2",
    desc:"Anticipate what a vague executive request really needs, write a prompt that actually runs and produces real output, handle a messy combined scenario, then clear a real inbox — building your own filing system and catching a hidden phishing attempt. Plus the day's ACT Email and ▶ Live Simulation."},
   {id:"calendar", icon:"◫", title:"Calendar Conflict Resolver & Travel Planning", relates:"Day 3",
-   desc:"Resolve a full attorney's week of overlapping commitments, turn it into a BLUF daily briefing, list the proactive tasks the week calls for, then plan the attorney's Chicago arbitration trip end-to-end — and rescue it when it breaks. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
+   desc:"Resolve a full attorney's week of overlapping commitments, turn it into a BLUF daily briefing, list the proactive tasks the week calls for, then plan the attorney's Chicago arbitration trip end-to-end — and rescue it when it breaks — then book his D.C. trip's flights, hotel and rental car on the airline, hotel and car sites, every membership number right. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"coldcalling4", icon:"☎", title:"Prioritize the Day, Cold-Calling & Outreach", relates:"Day 4",
    desc:"Prioritize a crowded day and push back on a deadline, log a full round of cold-calling outreach, draft a real lead-generation plan, take a live intake call, then run an email outreach sequence from research to follow-up. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"insurance5", icon:"🛡", title:"Household Risk Assessment", relates:"Day 5",
@@ -3795,6 +3795,8 @@ const CLIENT_PROFILE_DOC = [
     "Zero connecting flights — direct only, regardless of cost difference.",
     "Frequent traveler pass: Global Entry (TSA PreCheck included). His Known Traveler Number is kept in his secure travel profile; add it to every domestic and international booking so PreCheck prints on the boarding pass. Never send it by email or text.",
     "Airline and hotel loyalty numbers are in the same travel profile; use his programs when the fare and schedule are equal, never at the cost of a direct flight.",
+    "Home airport: LaGuardia (LGA). For Washington, D.C., fly into Reagan National (DCA), not Dulles, unless he asks.",
+    "Rental cars (only when he says he'll drive): a full-size sedan on his Crestline Express membership; decline the collision damage waiver (the firm's corporate Amex covers it) and prepaid fuel; return it to the same location.",
     "No redeye the night before a court appearance or a major client meeting; he lands the evening before.",
     "Passport valid at least six months past the return date on every international trip; check it before booking, not at the airport.",
     "Hotels: quiet room on a high floor, away from the elevators; walking distance to the court or the client when he is appearing; refundable rates for court travel; late checkout requested on departure day.",
@@ -3885,7 +3887,7 @@ const mem = {}; // in-memory fallback if window.storage is unavailable
 const PERSONAL_KEYS = ["day-progress","practice-progress","lab-attempts-global","lab-attempts-by-day","admin-unlocked-days","notes","completed-lab-actions",
   "day10-window","submissions","roleplayHistory","slide-progress","last-slide","attn-detail-findings",
   "calendar-custom","calendar-edits","call-log","inbox-filing","inbox-interactions","inbox-labels","trainee-batch",
-  "quick-check-answers","day-order-migrated","qc-options-reordered","last-view","lab-drafts","work-log","cert-name","reg-name","intro-seen","task-log","task-day-since","outbound-calls","c6-audit","lab-retry-grant"];
+  "quick-check-answers","day-order-migrated","qc-options-reordered","last-view","lab-drafts","work-log","cert-name","reg-name","intro-seen","task-log","task-day-since","outbound-calls","c6-audit","lab-retry-grant","booking-desk","rp-open"];
 const PERSONAL_KEY_SET = new Set(PERSONAL_KEYS);
 let cloudSaveTimer = null;
 function scheduleCloudSave(){
@@ -18298,7 +18300,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/days/day9/scripts.js?v=4"></script>
 <script src="/js/days/day10/notes.js?v=2"></script>
 <script src="/js/days/day10/scripts.js?v=2"></script>
-<script src="/js/eapa-updates.js?v=gold-12"></script>
+<script src="/js/eapa-updates.js?v=gold-13"></script>
 <!-- ⧉ Side by side: the lesson notes, the day's handout or a Portal tool beside the slide, on every day -->
 <script src="/js/eapa-toolframe.js?v=1"></script>
 <script src="/js/portal-link.js?v=3"></script>
@@ -18314,7 +18316,9 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-scorecard-setup.js?v=2026.12.03-cmfeat"></script>
 <script src="/js/eapa-admin-shell.js?v=13"></script>
 <script src="/js/eapa-attempt-reset.js?v=3"></script>
-<script src="/js/eapa-reset-picker.js?v=1"></script>
+<script src="/js/eapa-reset-picker.js?v=2"></script>
+<!-- 💬 a Crisis Roleplay's one try lasts until its debrief is graded: a restart or reload before then is the same try -->
+<script src="/js/eapa-roleplay-try.js?v=1"></script>
 <!-- a Calendar or Proactive EA Task try whose grade never came back (a cut-off grader reply) is given back on load -->
 <script src="/js/eapa-lost-grade.js?v=1"></script>
 <!-- 🧭 Blueprints: the Trainer blueprint (blueprint-content.js) and the Trainee blueprint (Orientation, /blueprint.pdf) rebuilt after every deploy -->
@@ -18336,13 +18340,15 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-lab-apps.js?v=12"></script>
 <script src="/js/eapa-sim-scenarios.js?v=2"></script>
 <script src="/js/eapa-sim-run.js?v=6"></script>
+<!-- ✈🏨🚗 Day 3 · Booking Desk: book Elias's D.C. trip on simulated airline, hotel and car rental sites from his secure travel profile, graded field by field -->
+<script src="/js/eapa-booking-desk.js?v=1"></script>
 <!-- 🎬 Each day's narrated Video Presentation (▶ Video on the day card; build/video/README.md) -->
 <script src="/js/eapa-day-videos.js?v=2"></script>
 <script src="/js/eapa-day-video.js?v=3"></script>
 <!-- 🛠 The day's Practice Lab inside its deck (a slide per activity, ▶ Start opens it there), and a day that completes itself: Knowledge Check passed + Practice Lab done, no ✓ Finish Training -->
 <!-- ✉️ The ACT email habit: every day's Practice Lab from Day 2 opens with an ACT email to Elias -->
 <script src="/js/eapa-act-habit.js?v=2"></script>
-<script src="/js/eapa-deck-lab.js?v=10"></script>
+<script src="/js/eapa-deck-lab.js?v=11"></script>
 <!-- ✍️ The Knowledge Check, the Standard way: 20 questions, bigger and clearer, its buttons in one footer bar -->
 <script src="/js/eapa-kc-standard.js?v=3"></script>
 <!-- 🗺 The day's roadmap: ⌂ Roadmap opens the day's agenda, each section a way into the deck -->
@@ -18356,7 +18362,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <!-- 🔠 Skill-building activity type, the standard: bigger and bolder in every Practice Lab activity; the tool cards line up (js/eapa-lab-type.js) -->
 <script src="/js/eapa-lab-type.js?v=1"></script>
 <!-- 📧💬📞 Every Practice Lab activity opens with the task as Elias sent it: email, text or call, then ACT and BLUF (js/eapa-eli-tasks.js) -->
-<script src="/js/eapa-eli-tasks.js?v=2"></script>
+<script src="/js/eapa-eli-tasks.js?v=3"></script>
     <!-- 🔄 Refresh everyone's Portal and programs: this page reloads the latest version when an LSH admin presses it in the Portal -->
     <script src="https://cm-training-activity.pages.dev/lsh-refresh.js" defer></script>
 </body>

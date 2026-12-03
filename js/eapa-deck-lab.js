@@ -26,7 +26,7 @@ const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;
 const ACTIVITIES = {
   dossier1: ["ACT Email", "Client Dossier", "Preference Trackers", "Gatekeeping Practice", "Live Simulation"],
   forcemultiplier2: ["ACT Email", "Anticipate the Real Need", "Prompt Engineering", "The Full Scenario", "Inbox Triage", "Live Simulation"],
-  calendar: ["ACT Email", "Calendar Conflict Resolver", "Daily Briefing Prompt", "Proactive EA Tasks", "Travel & the Trip That Breaks", "Crisis Roleplay", "Live Simulation"],
+  calendar: ["ACT Email", "Calendar Conflict Resolver", "Daily Briefing Prompt", "Proactive EA Tasks", "Travel & the Trip That Breaks", "Booking Desk", "Crisis Roleplay", "Live Simulation"],
   coldcalling4: ["ACT Email", "Prioritize the Day", "Prospect Call Log", "Lead Generation Practice", "Live Intake Call Simulator", "Email Outreach Simulator", "Crisis Roleplay", "Live Simulation"],
   insurance5: ["ACT Email", "Classify the Risk", "Match the Strategy", "Home Binder", "Crisis Roleplay", "Live Simulation"],
   projectcompliance6: ["ACT Email", "Compliance Risk", "Operational Warning Signs", "Recovery Memo", "Crisis Roleplay", "Compliance Audit Simulation", "Florida Satellite Office", "Live Simulation"],
@@ -53,7 +53,8 @@ const AFTER_TOPIC = {
   forcemultiplier2: { "Anticipate the Real Need": "Force Multiplier in the Wild", "The Full Scenario": "Risk Buffering for Legal Work",
     "Prompt Engineering": "Claude, ChatGPT, and Gemini — Practical Differences", "Inbox Triage": "What High-Performing Inbox Triage Looks Like" },
   calendar: { "Calendar Conflict Resolver": "Calendar Conflict & Prioritization Discipline", "Daily Briefing Prompt": "Multi-Calendar Coordination",
-    "Proactive EA Tasks": "Multi-Calendar Coordination", "Travel & the Trip That Breaks": "Emergency Flight Contingencies" },
+    "Proactive EA Tasks": "Multi-Calendar Coordination", "Travel & the Trip That Breaks": "Emergency Flight Contingencies",
+    "Booking Desk": "Loyalty Programs & Travel Preferences" },
   coldcalling4: { "Prospect Call Log": "Cold Calling, Appointment Setting & Lead Generation", "Lead Generation Practice": "Verifying a Working Lead",
     "Live Intake Call Simulator": "Handling Sales Objections Beyond the Script", "Email Outreach Simulator": "Email Outreach End-to-End: Research, Write, Follow Up" },
   insurance5: { "Home Binder": "Home Binder: Format, Security & Maintenance", "Classify the Risk": "The PA Risk Management Framework",
@@ -169,6 +170,28 @@ async function migrateActFirst(already){
   if(sp) await storeSet("slide-progress", state.slideProgress);
   if(fl) await storeSet("day-order-migrated", state.dayOrderMigrated);
 }
+// a new activity's slide (ADDED) moves every later slide of its day on by one: a trainee's saved place and furthest slide
+// on that day move with it, once (flagged added-slide:<lab>:<activity>). A trainee with no place there has nothing to move, and
+// a day migrateLabsInline moved in the same run (not in already) is in the new order already.
+async function migrateAddedSlides(already){
+  if(!state.dayOrderMigrated) state.dayOrderMigrated = {};
+  let ls = false, sp = false, fl = false;
+  Object.keys(ADDED).forEach(toolId => Object.keys(ADDED[toolId]).forEach(label => {
+    const flag = "added-slide:" + toolId + ":" + label;
+    if(state.dayOrderMigrated[flag]) return;
+    state.dayOrderMigrated[flag] = true; fl = true;
+    const t = PRACTICE_TOOLS.find(x => x.id === toolId), dayId = t ? parseInt(String(t.relates || "").replace(/[^0-9]/g, ""), 10) : 0;
+    const d = (typeof DAYS !== "undefined" ? DAYS : []).find(x => x.id === dayId); if(!d || !(already || []).includes(d.id)) return;
+    const j = buildDaySlides(d).findIndex(x => x && x.type === "practiceLab" && x.toolId === toolId && x.label === label); if(j < 0) return;
+    const move = v => typeof v === "number" && v >= j ? v + 1 : v;
+    const last = (state.lastSlide || {})[d.id], far = (state.slideProgress || {})[d.id];
+    if(move(last) !== last){ state.lastSlide[d.id] = move(last); ls = true; }
+    if(move(far) !== far){ state.slideProgress[d.id] = move(far); sp = true; }
+  }));
+  if(ls) await storeSet("last-slide", state.lastSlide);
+  if(sp) await storeSet("slide-progress", state.slideProgress);
+  if(fl) await storeSet("day-order-migrated", state.dayOrderMigrated);
+}
 if(typeof migrateQuickCheckOrder === "function"){
   const __mq = migrateQuickCheckOrder;
   migrateQuickCheckOrder = window.migrateQuickCheckOrder = async function(){
@@ -176,6 +199,7 @@ if(typeof migrateQuickCheckOrder === "function"){
     const already = (typeof DAYS !== "undefined" ? DAYS : []).filter(d => state.dayOrderMigrated && state.dayOrderMigrated[INLINE_FLAG(d.id)]).map(d => d.id);
     try{ await migrateLabsInline(); }catch(e){}
     try{ await migrateActFirst(already); }catch(e){}
+    try{ await migrateAddedSlides(already); }catch(e){}
     try{ await markLegacyLabs(); }catch(e){}
     return r; };
 }
@@ -303,10 +327,20 @@ if(typeof moduleCard === "function"){
    practice-progress parts): until then it shows what is left, with ▶ Start on each, which opens the lab on that activity
    from its own slide in the deck. Not held: a trainer (unless in 👁 Trainee view), a day whose Knowledge Check is already
    passed, and a result just submitted. Every lab activity saves its mark when graded (.github/scripts/deck-lab.cjs). */
+/* An activity added to a lab after a trainee had graded every other activity of it (each grade dated before the activity
+   shipped) doesn't hold their Knowledge Check or their lab's ✓: they finished the lab as it was. They can still do it. */
+const ADDED = { calendar: { "Booking Desk": "2026-12-04T00:00:00Z" } };
+function addedLater(t, label){
+  const when = (ADDED[t.id] || {})[label]; if(!when) return false;
+  const p = pp(t.id), parts = (p && p.parts) || {};
+  if(!p || typeof parts[label] === "number") return false;
+  if(!acts(t).every(l => l === label || typeof parts[l] === "number")) return false;
+  return (p.history || []).length > 0 && (p.history || []).every(h => h && h.date && String(h.date) < when);
+}
 function labLeft(dayId){
   const left = [], all = [];
   relatedTools(dayId).forEach(t => acts(t).forEach((label, part) => { const v = ((pp(t.id) || {}).parts || {})[label];
-    const lg = isLegacy(pp(t.id));
+    const lg = isLegacy(pp(t.id)) || addedLater(t, label);
     const x = {t, label, part, done: typeof v === "number" || lg, v: typeof v === "number" ? v : null}; all.push(x); if(!x.done) left.push(x); }));
   return {left, all};
 }
@@ -343,12 +377,12 @@ if(typeof renderQuiz === "function"){
 // header say "Completed" only once every activity is graded
 function labProgress(toolId){
   const t = PRACTICE_TOOLS.find(x => x.id === toolId), a = t ? acts(t) : [], p = pp(toolId), parts = (p && p.parts) || {};
-  const done = isLegacy(p) ? a.length : a.filter(l => typeof parts[l] === "number").length;
+  const done = isLegacy(p) ? a.length : a.filter(l => typeof parts[l] === "number" || (t && addedLater(t, l))).length;
   return {total: a.length, done, best: p && typeof p.bestScore === "number" && (p.runs || 0) > 0 ? p.bestScore : null, runs: (p && p.runs) || 0,
     complete: a.length > 0 && done === a.length, started: done > 0 || ((p && p.runs) || 0) > 0};
 }
 
-window.eapaDeckLab = {isLegacy, ACTIVITIES, AFTER_TOPIC, AT_START, migrateActFirst, markLegacyLabs, open, toDeck, dayComplete, buildDaySlidesAtEnd, migrateLabsInline, labLeft, kcHeld, startFromGate, labProgress};
+window.eapaDeckLab = {isLegacy, ACTIVITIES, ADDED, addedLater, migrateAddedSlides, AFTER_TOPIC, AT_START, migrateActFirst, markLegacyLabs, open, toDeck, dayComplete, buildDaySlidesAtEnd, migrateLabsInline, labLeft, kcHeld, startFromGate, labProgress};
 
 const st = document.createElement("style"); st.id = "eapa-deck-lab"; st.textContent = `
 .edl{text-align:left;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;padding:22px 24px;background:#FFFBF3;border-color:var(--orange-soft,#F3D2B0);align-items:start;}

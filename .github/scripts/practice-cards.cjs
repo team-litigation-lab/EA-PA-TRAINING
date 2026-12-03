@@ -11,7 +11,7 @@ const KEY = {
   'Client Dossier': /client dossier/i, 'Preference Trackers': /preference trackers/i, 'Gatekeeping Practice': /gatekeeping/i,
   'Anticipate the Real Need': /anticipate/i, 'Prompt Engineering': /prompt/i, 'The Full Scenario': /combined scenario/i, 'Inbox Triage': /inbox/i,
   'Calendar Conflict Resolver': /overlapping commitments/i, 'Daily Briefing Prompt': /briefing/i, 'Proactive EA Tasks': /proactive tasks/i,
-  'Travel & the Trip That Breaks': /trip[\s\S]*breaks/i,
+  'Travel & the Trip That Breaks': /trip[\s\S]*breaks/i, 'Booking Desk': /book[\s\S]*flights?, hotel and (rental )?car/i,
   'Prioritize the Day': /prioritize|time-management/i, 'Prospect Call Log': /cold-calling|calls to prospective clients/i, 'Lead Generation Practice': /lead-generation|lead list/i,
   'Live Intake Call Simulator': /intake call/i, 'Email Outreach Simulator': /email outreach/i,
   'Classify the Risk': /classify/i, 'Match the Strategy': /risk-management strategy/i, 'Home Binder': /home binder/i,
