@@ -1437,7 +1437,7 @@ async function checkTmTasks(){
   if(TM_TASKS.some((_,i)=>!got[i])){ toast(`Choose how you'll handle all ${TM_TASKS.length} tasks first.`); return; }
   let correct = 0;
   const rows = TM_TASKS.map((x,i)=>{ const ok = got[i]===TM_ACTIONS[x.want]; if(ok) correct++;
-    return `<li>${ok?"✅":"❌"} <b>Task ${i+1}:</b> ${esc(TM_ACTIONS[x.want])} (${esc(x.why)})</li>`; });
+    return `<li>${ok?"✅":"❌"} <b>Task ${i+1}:</b> ${ok ? "correct" : `your call (${esc(got[i])}) is incorrect`}</li>`; });
   const score = Math.round(correct/TM_TASKS.length*100);
   document.getElementById("tmTasksResult").innerHTML = `<b style="color:${score===100?'var(--success)':'var(--danger)'};">${correct}/${TM_TASKS.length} correct (${score}%)</b><ul style="margin:8px 0 0;padding-left:20px;">${rows.join("")}</ul>`;
   await bumpPracticeProgress("coldcalling4", score);
@@ -1700,7 +1700,6 @@ function gmView(){
   const iz = gmIz();
   if(iz.fail){
     return `<div class="gm-fail"><h3>❌ Exercise failed — the phishing attempt succeeded</h3><p>${esc(iz.fail.reason)}</p>
-      <p><b>What gave it away:</b></p><ul>${(iz.fail.redFlags||[]).map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
       <button class="btn btn-primary" onclick="gmRestart()">Try again</button></div>`;
   }
   const total = iz.inbox.length, handled = iz.inbox.filter(e=>iz.meta[e.id]).length;
@@ -2060,8 +2059,8 @@ async function gmSubmit(){
       <div><b>${writing!=null ? writing+"%" : "—"}</b><span>Reply writing</span></div>
     </div>
     ${secs ? `<p style="font-size:13px;color:var(--ink-soft);margin:0 0 10px;">Inbox Zero in ${Math.floor(secs/60)}m ${secs%60}s. A custom sub-label counts as correct filing when it's nested under the right label.</p>` : ""}
-    ${misfiled.length ? `<b style="color:var(--navy);">Filing to revisit</b>${misfiled.map(e=>`<div class="gm-res-row"><b>${esc(e.subject)}</b><span>You: ${esc(gmLabelPath(iz.lab[e.id]))} · Expected under: <b>${esc(e.correctLabel)}</b></span></div>`).join("")}` : ""}
-    ${mism.length ? `<b style="color:var(--navy);display:block;margin-top:12px;">Triage decisions to revisit</b>${mism.map(e=>`<div class="gm-res-row"><b>${esc(e.subject)}</b><span>You: ${esc(GM_ACTIONS[iz.meta[e.id].action].verb)} → ${esc(decision(decided(e)))} · Expected: <b>${esc(decision(e.idealQuadrant))}</b></span></div>`).join("")}` : ""}
+    ${misfiled.length ? `<b style="color:var(--navy);">Filing to revisit</b>${misfiled.map(e=>`<div class="gm-res-row"><b>${esc(e.subject)}</b><span>You: ${esc(gmLabelPath(iz.lab[e.id]))} · incorrect label</span></div>`).join("")}` : ""}
+    ${mism.length ? `<b style="color:var(--navy);display:block;margin-top:12px;">Triage decisions to revisit</b>${mism.map(e=>`<div class="gm-res-row"><b>${esc(e.subject)}</b><span>You: ${esc(GM_ACTIONS[iz.meta[e.id].action].verb)} → ${esc(decision(decided(e)))} · incorrect decision</span></div>`).join("")}` : ""}
     <div style="margin-top:14px;">${reportHtml}</div>
     <button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="gmRestart()">↻ Run it again with a fresh inbox</button>`;
   gmSave(); gmRender();
@@ -2121,7 +2120,7 @@ async function ptSubmit(){
       `Judge each task. A strong task is (a) PROACTIVE admin work implied by a specific calendar event — not the event itself; (b) SPECIFIC — names the event or day and the concrete action; (c) JUSTIFIED by a real trigger: travel logistics, filing or court deadlines, prep materials, buffers after long sessions, confirmations, or the client's documented preferences (e.g. dietary needs, communication rules); (d) sensibly prioritised. Reward tasks that use the client's documented preferences. Mark down generic tasks ("check email", "stay organised"), duplicates, and tasks that just restate a calendar event.`
     );
     el.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Evaluation Report — Your Proactive Task List</b>` + renderEvaluationReport(report, 3)
-      + `<button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="ptCompare(this)">Compare with an expert EA's list</button>`;
+;
     await bumpPracticeProgress("calendar", report.totalScore);
     if(report.totalScore>=85) burstConfetti();
   }catch(e){
@@ -3563,8 +3562,9 @@ function lgCheckSources(){
   const score = lgScoreSources();
   document.getElementById("lgSrcResult").innerHTML = `<b style="color:${score>=80?'var(--success)':'var(--danger)'};">Sourcing: ${score}%</b><ul class="lg-fb">${LG_SOURCES.map(s=>{
     const on = picked.includes(s), good = s.v>0;
-    const mark = on ? (s.v>0 ? "✅" : s.v<0 ? "❌" : "➖") : (s.v===2 ? "⚠️" : "·");
-    return (on || s.v===2) ? `<li>${mark} <b>${esc(s.t)}</b>${on ? "" : " (not picked)"}: ${esc(s.why)}.</li>` : "";
+    // an assessment: only the sources picked, marked right or wrong (never which unpicked ones were best, or why)
+    const mark = s.v>0 ? "✅" : s.v<0 ? "❌" : "➖";
+    return on ? `<li>${mark} <b>${esc(s.t)}</b>: ${s.v>0 ? "a good use of the week" : s.v<0 ? "incorrect: not a good use of the week" : "low value"}.</li>` : "";
   }).join("")}</ul>`;
 }
 function lgCheckList(){
@@ -3575,7 +3575,7 @@ function lgCheckList(){
   const rows = LG_LEADS.map((l,i)=>{
     const k = LG_DECISIONS.indexOf(got[i]), full = k===l.best, half = l.ok.includes(k);
     pts += full ? 1 : half ? 0.5 : 0;
-    return `<li>${full?"✅":half?"🟡":"❌"} <b>${i+1}. ${esc(l.co)}</b>: ${esc(LG_DECISIONS[l.best])} (${esc(l.why)}).</li>`;
+    return `<li>${full?"✅":half?"🟡":"❌"} <b>${i+1}. ${esc(l.co)}</b>: ${full ? "correct" : half ? "partly right" : `your decision (${esc(got[i])}) is incorrect`}.</li>`;
   });
   const listScore = Math.round(pts/LG_LEADS.length*100);
   const srcScore = lgPicked().length && lgHours()<=LG_BUDGET ? lgScoreSources() : 0;
