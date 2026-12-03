@@ -212,6 +212,7 @@ node .github/scripts/smoke.cjs http://localhost:8787/
 node .github/scripts/presenter.cjs http://localhost:8787/
 node .github/scripts/requests.cjs http://localhost:8787/
 node .github/scripts/graded-calls.cjs http://localhost:8787/
+node .github/scripts/scorecard-new-trainees.cjs http://localhost:8787/
 node .github/scripts/splitscreen.cjs http://localhost:8787/
 ```
 
@@ -354,22 +355,16 @@ The Call Sim is **☎ LSH Voice's** — the training phone itself (the lshringch
 
 **Note on the call packs:** LSH Voice's scenario library is the Foundational pack on three lines (Reception and Calendar Management on the Main Line, Intake on the Intake Line), so a card naming an EA / PA line it doesn't have (Executive Calls, Gatekeeping & Stakeholders, Legal Operations, Lifestyle & Estate, Revenue & Outreach) lands the trainee on the phone's line picker until those calls are added on LSH Voice itself — a trainer writes them in its **📚 Scenarios**, or they are ported into its `src/scenarios.js`.
 
-## 🏅 My Scorecard (`js/eapa-scorecard.js`)
+## 🏅 The Scorecard: the standard LSH Scorecard (`js/lsh-scorecard.js`)
 
-Trainees open **🏅 Scorecard** in the top bar (or the button under the dashboard band, or **Full ranking →** on the Ranking card). It is one page with three tables, laid out like the Foundational Training's Score Card and Weekly Progress Report:
+The trainer's **Admin → 🏅 Scorecard → 🏅 Scorecards** and the trainee's own **🏅 Scorecard** (top bar, the button under the dashboard band, or **Full ranking →** on the Ranking card) are the standard LSH Scorecard, `js/lsh-scorecard.js`: **the same file in every linear LSH course** (all but Foundational Training). Never edit it here: change it in one course and copy it to all. EA PA plugs in with one call, `LSHScorecard.setup({...})` in `js/eapa-scorecard-setup.js`.
 
-- **🏅 Score Card**: a row per day: Knowledge Check, Quick Checks, Practice Lab, Random task, the Day average, then **Remarks / Trainer feedback**. A day the trainer has sent feedback on shows its rating and summary (the full feedback is a click away). Until then, the day shows a plain-language note written from its scores, marked as an auto note.
-- **📊 Weekly Progress**: Week 1 (Days 1–5) and Week 2 (Days 6–10): days passed, each score's average, the week score, the place in the batch that week, and a sentence on how the week went.
-- **🏆 Ranking**: the batch, on the same score as the dashboard's Ranking card (35% days completed · 25% Knowledge Checks · 25% Practice Lab · 15% random tasks), with Week 1 and Week 2 beside the overall. Other trainees show as first name and last initial.
-
-Trainers see the same tables for each trainee in **Admin → Trainee Audit → View Detail → 🏅 Scorecard**, with each day's feedback status (Sent / Draft / Not reviewed). **👁 Trainee view** shows the page too, from that browser's own progress.
-
-**The trainee's card** (`js/eapa-cm-scorecard.js`: Admin → 🏅 Scorecard → 🏅 Scorecards, and the trainee's own 🏅 My Scorecard) is laid out as the Case Management course's, so a trainer can find and double-check any score in one place, and each fact is shown once:
-
-1. **Header**: name, batch, Overall, status, days passed and the 70% pass mark (on the trainee's page the tiles and pass band above already say this, so the card has no header).
-2. **💬 Feedback on each activity**, first because it is what a trainer checks most: **🎯 Focus on** first, every score below 70% lowest first, one line each (what was wrong, what to do) with a **Day N ↓** link. It is built from the same rows as the day tables, so an item has the same name and score in both. Then each day, folded until opened (**Open every day** / **Close every day**): the why-this-score table, one row per part of the day's score (Knowledge Check, Quick Checks, each Practice Lab, random task, any Live Roleplay, which is graded but not counted), with **Score · 🧾 Why this score · ⭐ What you did great · ❌ What was wrong · 💡 What could have been done better** from the grader's notes on the run that got the score, and the trainer's feedback for the day. A run scored before the labs kept their notes is explained from what was saved and says so.
-3. **📅 Day scores**: one line of numbers per day (Day score · ✍️ Knowledge Check · 🛠 Practice Lab · ❓ Quick Checks · ⚡ Random task · 📖 Slides) and **Open ↑**, with how many scores are below 70% and whether trainer feedback was sent. No feedback text here.
-4. **How these scores are worked out**, folded at the bottom.
+- **Every trainee, by themselves.** Every approved `trainee:<id>` (not rejected, archived or merged) is on the Scorecard, with nothing done by hand: a trainee the Portal signs in appears with their scores, and a new batch appears in the picker. Batch IDs typed any way (`b 11-28-26`, `B112826`, day-first `B281126`) are one batch, shown `B112826`. While the page is open it reads everything again once a minute and redraws only when something changed (**↻ Refresh** reads at once). A key the store lists with no record behind it (KV's list lags behind a delete) never stops the others from being taken in.
+- **The trainer's page**: a navy hero (the batch and trainee pickers, the count of trainees and passing, ⬇ Download CSV, ↻ Refresh), 🏅 Scores (a row per trainee: Day 1–10, Overall, Result), then the picked trainee's card: each day with its score, result and remark, and every graded piece with 🧾 why it scored that, ⭐ done well, ❌ what was wrong and 💡 what to do better.
+- **The trainee's page**: the pass mark, their Overall and Result, their row and their card; then 📊 Weekly Progress and 🏆 Ranking (`js/eapa-scorecard.js`), as before.
+- **EA PA's scoring is unchanged** (`js/eapa-cm-scorecard.js`, on `EAPAScore.dayRow`): a day's score is the average of its Knowledge Check, Practice Lab (the best run of each lab), Quick Checks and random task; a day is **Passed** when its Knowledge Check is passed (**Needs work** below 70%); the Overall is the average of the days scored; the result is **Passing** at 70% (**Passed** once every day is passed), else **Needs work**. A day's remark is the trainer's feedback for it (the trainee sees it once sent), else the note written from its scores. Live Roleplays are graded and explained but not counted. Read per trainee: `trainee:<id>`, `progress:<id>`, `feedback:<id>`.
+- **Admin → Trainee Audit → View Detail → 🏅 Scorecard** still shows the Score Card, Weekly Progress and Ranking tables for one trainee, with each day's feedback status.
+- Checked by `.github/scripts/scorecard-new-trainees.cjs` (new trainees and batches taken in by themselves) and `.github/scripts/admin-scorecard.cjs`.
 
 A graded call counts here. The Training Portal (its `/api/call-results`) keeps the trainee's graded calls in `callsim:<trainee id>` (no key prefix; a trainee on an older id is found through `trainee-alias:`), by line, and the Worker lets the trainee read it but never write it. The dashboard band's **Graded calls** card (`js/graded-calls.js`) shows the best graded call on each line, averaged, with the lines and calls taken; each line's best is in its tooltip. It's read once a page load and again when the trainee comes back to the tab (at most every two minutes).
 
