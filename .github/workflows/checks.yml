@@ -110,6 +110,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/lab-apps.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: Each Practice Lab card names every activity in its lab
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/practice-cards.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: ↺ Reset Attempts asks which activities, and only those can be submitted again
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

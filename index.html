@@ -3125,25 +3125,25 @@ const DAY_LAYOUTS = [
 
 const PRACTICE_TOOLS = [
   {id:"dossier1", icon:"🗂", title:"Client Dossier & Gatekeeping Practice", relates:"Day 1",
-   desc:"Build a comprehensive client dossier and preference trackers for Elias Thorne, respond to a real ACT-framework voice note, then practice inbound gatekeeping under pressure."},
+   desc:"Build a comprehensive client dossier and preference trackers for Elias Thorne, then practice inbound gatekeeping under pressure. Plus the day's ACT Email (a real voice note answered with the ACT framework) and ▶ Live Simulation."},
   {id:"forcemultiplier2", icon:"⚡", title:"The Force Multiplier Challenge", relates:"Day 2",
-   desc:"Anticipate what a vague executive request really needs, write a prompt that actually runs and produces real output, handle a messy combined scenario, then clear a real inbox — building your own filing system and catching a hidden phishing attempt."},
+   desc:"Anticipate what a vague executive request really needs, write a prompt that actually runs and produces real output, handle a messy combined scenario, then clear a real inbox — building your own filing system and catching a hidden phishing attempt. Plus the day's ACT Email and ▶ Live Simulation."},
   {id:"calendar", icon:"◫", title:"Calendar Conflict Resolver & Travel Planning", relates:"Day 3",
-   desc:"A full attorney's week with overlapping commitments to resolve and turn into a BLUF briefing, then plan the attorney's business trip to a Chicago arbitration end-to-end — flights, hotel, ground transport, and stops."},
+   desc:"Resolve a full attorney's week of overlapping commitments, turn it into a BLUF daily briefing, list the proactive tasks the week calls for, then plan the attorney's Chicago arbitration trip end-to-end — and rescue it when it breaks. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"coldcalling4", icon:"☎", title:"Prioritize the Day, Cold-Calling & Outreach", relates:"Day 4",
-   desc:"Prioritize a crowded day and push back on a deadline, log a full round of cold-calling outreach, draft a real lead-generation plan, take a live intake call, then run an email outreach sequence from research to follow-up."},
+   desc:"Prioritize a crowded day and push back on a deadline, log a full round of cold-calling outreach, draft a real lead-generation plan, take a live intake call, then run an email outreach sequence from research to follow-up. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"insurance5", icon:"🛡", title:"Household Risk Assessment", relates:"Day 5",
-   desc:"Classify household and personal risks facing the Thorne family, match each to the right risk-management strategy, build a real Home Binder section, then handle a live crisis roleplay drawn from real household scenarios."},
+   desc:"Classify household and personal risks facing the Thorne family, match each to the right risk-management strategy, then build a real Home Binder section. Plus the day's ACT Email, a Crisis Roleplay drawn from real household scenarios, and ▶ Live Simulation."},
   {id:"projectcompliance6", icon:"📊", title:"Business Compliance & Project Recovery", relates:"Day 6",
-   desc:"Check the firm's multi-jurisdiction licenses and KPI dashboard for what's off-target, then draft a recovery plan for a trial team that's fallen behind."},
+   desc:"Check the firm's multi-jurisdiction licenses and KPI dashboard for what's off-target, draft a recovery memo for a trial team that's fallen behind, walk the firm through a compliance audit, then set up the new Florida satellite office the right way. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"financial", icon:"Σ", title:"Trust Account, Invoices & Billing", relates:"Day 7",
-   desc:"Reconcile a client trust ledger, audit a queue of invoices and bills, decide the right follow-up for every open invoice, then find the planted errors in a set of billing documents."},
+   desc:"Reconcile a client trust ledger, audit a queue of invoices and bills, decide the right follow-up for every open invoice, then find the planted errors in a set of billing documents. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"accessincident8", icon:"🔐", title:"Access, Incident & Firm Crisis Simulator", relates:"Day 8",
-   desc:"Audit who actually has too much system access, verify a caller before disclosing anything sensitive, contain a confidentiality leak — then face a firm-level crisis: size the risk, recommend a course with its trade-offs in BLUF, and handle the client through the hard reply."},
+   desc:"Audit who actually has too much system access, verify a caller before disclosing anything sensitive, contain a confidentiality leak — then face a firm-level crisis: size the risk, recommend a course with its trade-offs in BLUF, and handle the client through the hard reply. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"compliance9", icon:"📋", title:"Events, CLE & Reputation Tracker", relates:"Day 9",
-   desc:"Write the invitation and registration form for a firm CLE seminar, catch unconfirmed registrants, turn a strategy call into clean meeting notes, spot who's behind on CLE hours, answer a negative review and track which awards deadlines are still open."},
+   desc:"Write the invitation and registration form for a firm CLE seminar, follow up with unconfirmed registrants, turn a strategy call into clean meeting notes, spot who's behind on CLE hours, answer a negative review and track which awards deadlines are still open. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"socialmedia10", icon:"📱", title:"Social Media Metrics Lab", relates:"Day 10",
-   desc:"Calculate real engagement rates to find the top-performing post, match tone to platform, and work the campaign math on cost-per-lead and ROI."}
+   desc:"Calculate real engagement rates to find the top-performing post, match each version to its platform, work the campaign math on cost-per-lead and ROI, then build the firm's brand kit and next quarter's marketing plan. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."}
 ];
 
 /* ---------- 0. EA vs PA Differences Drill (Day 1) ---------- */
@@ -8640,7 +8640,10 @@ function renderToolCards(tools){
     const statusClass = complete ? "st-done" : started ? "st-inprogress" : "st-notstarted";
     const statusIcon = complete ? "✅" : started ? "◐" : "◻";
     const statusLabel = complete ? `Completed — all ${lp && lp.total ? lp.total + " activities graded" : "done"}${bestTxt}`
-      : started ? `In progress — ${lp ? `${lp.done} of ${lp.total} activities graded` : "started"}${bestTxt}` : "Not started";
+      : started ? `In progress — ${lp ? `${lp.done} of ${lp.total} activities graded` : "started"}${bestTxt}` : `Not started${lp && lp.total ? ` · ${lp.total} activities` : ""}`;
+    // the card shows three lines of its description: the whole of it, and every activity in order, on hover
+    const acts = window.eapaDeckLab && eapaDeckLab.ACTIVITIES ? eapaDeckLab.ACTIVITIES[t.id] : null;
+    const descTip = t.desc + (acts && acts.length ? `\n\nActivities: ${acts.join(" → ")}` : "");
     const locked = !toolUnlocked(t);
     const dn = toolDayOf(t);
     if(locked) return `
@@ -8664,7 +8667,7 @@ function renderToolCards(tools){
       </div>
       <div class="tool-body2">
         <div class="module-icon">${t.icon}</div>
-        <p class="tool-desc2">${esc(t.desc)}</p>
+        <p class="tool-desc2" title="${esc(descTip)}">${esc(t.desc)}</p>
         <div class="tool-status-row ${statusClass}"><span>${statusIcon}</span> ${statusLabel}</div>
         <button class="btn tool-open-btn" onclick="event.stopPropagation(); goto('tool','${t.id}')">Open Tool</button>
       </div>
@@ -18295,7 +18298,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/days/day9/scripts.js?v=4"></script>
 <script src="/js/days/day10/notes.js?v=2"></script>
 <script src="/js/days/day10/scripts.js?v=2"></script>
-<script src="/js/eapa-updates.js?v=gold-11"></script>
+<script src="/js/eapa-updates.js?v=gold-12"></script>
 <!-- ⧉ Side by side: the lesson notes, the day's handout or a Portal tool beside the slide, on every day -->
 <script src="/js/eapa-toolframe.js?v=1"></script>
 <script src="/js/portal-link.js?v=3"></script>

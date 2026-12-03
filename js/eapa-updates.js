@@ -3494,7 +3494,7 @@ renderColdCallingSection = function(letter){
   // the call box isn't a lab answer: don't autosave or restore it
   if(typeof labFieldKey === "function"){ const __lfk = labFieldKey; labFieldKey = function(el){ return el && el.id==="obCallInput" ? null : __lfk(el); }; }
   const t = PRACTICE_TOOLS.find(x=>x.id==="coldcalling4");
-  if(t) t.desc = "Sort a real Monday's tasks with the time-management tools and push back on an impossible deadline, then make five simulated calls to prospective clients (a busy referral, a wary web lead, a not-ready prospect, a voicemail and a gatekeeper) and log each one, source and build a lead list for a new practice and write the plan, handle a live intake call and run an email outreach sequence.";
+  if(t) t.desc = "Sort a real Monday's tasks with the time-management tools and push back on an impossible deadline, then make five simulated calls to prospective clients (a busy referral, a wary web lead, a not-ready prospect, a voicemail and a gatekeeper) and log each one, source and build a lead list for a new practice and write the plan, handle a live intake call and run an email outreach sequence. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation.";
   const st = document.createElement("style"); st.id = "ob-calls"; st.textContent = `
 .ob-table td:nth-child(3),.ob-table td:nth-child(4){white-space:nowrap;}
 .ob-call-btn{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.25;}
