@@ -334,7 +334,8 @@ function canRead(tok, key) {
   if (tok.role === "a") return true;
   // callsim:<id>: their graded calls from the Call Sim (☎ LSH Voice), kept by the Training Portal (read only: traineeWrite refuses it)
   // simresults:<id>: their Portal simulator grades (the Executive Week calendar, the Backup Drive), kept by the Portal (read only too)
-  return OWN(tok.id).includes(key) || key === `progress-restore:${tok.id}` || key === `callsim:${tok.id}` || key === `simresults:${tok.id}` || PUBLIC_READ.some((re) => re.test(key));
+  // (scfb:<id>: a trainer's 💬 feedback on each graded piece of their Scorecard, js/lsh-scorecard.js: theirs to read, a trainer's to write)
+  return OWN(tok.id).includes(key) || key === `scfb:${tok.id}` || key === `progress-restore:${tok.id}` || key === `callsim:${tok.id}` || key === `simresults:${tok.id}` || PUBLIC_READ.some((re) => re.test(key));
 }
 async function traineeWrite(env, tok, key, value) {
   const id = tok.id;
