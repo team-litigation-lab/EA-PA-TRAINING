@@ -31,9 +31,12 @@ const failures = []; const fail = (m) => failures.push(m);
     // 🏅 Scorecards (the default sub-tab): the scores table, then a trainee's card
     const subs = await page.$$eval('.eash-sub-b', b => b.map(x => x.innerText.trim()));
     if (subs.join('|') !== '🏅 Scorecards|🏆 Rankings & Progress Report|👥 Trainees & Actions|💬 Trainee Feedback') fail(`the Scorecard's sub-tabs: ${subs}`);
-    await page.waitForFunction(() => /Ana Cruz/.test((document.querySelector('.eacm-t tbody') || {}).innerText || '') && /90%/.test(document.querySelector('.eacm-t tbody').innerText), null, { timeout: 20000 });
+    await page.waitForFunction(() => /Ana Cruz/.test((document.querySelector('.eacm-t tbody') || {}).innerText || '') && /4\.5/.test(document.querySelector('.eacm-t tbody').innerText), null, { timeout: 20000 });
     const head = await page.$$eval('.eacm-t thead tr:last-child th', t => t.map(x => x.innerText.trim()).filter(Boolean));
-    if (head.slice(0, 5).join('|') !== 'Trainee|Batch|Registered|Days passed|Overall' || head[5] !== 'Day 1 %') fail(`the scores table's columns: ${head.slice(0, 7)}`);
+    if (head.slice(0, 5).join('|') !== 'Trainee|Batch|Registered|Days passed|Overall' || head[5] !== 'Day 1 (1–5)') fail(`the scores table's columns: ${head.slice(0, 7)}`);
+    // a day's score counts every activity of the day, one not done as 0, and shows on the 1–5 scale
+    const tot = await page.evaluate(() => [EAPAScore.dayTotal({ d: { quickChecks: [{}, {}] }, kc: 90, qcRight: 1, tools: [{ best: 80 }, { best: null }] }), EAPAScore.five(70), EAPAScore.five(0)]);
+    if (tot[0] !== (90 + 50 + 80 + 0) / 4 || tot[1] !== 3.5 || tot[2] !== 1) fail(`the day total / 1–5 scale: ${JSON.stringify(tot)}`);
     // the Trainee picker in the banner: picking a name opens their card even though the dropdown keeps focus
     await page.focus('#eacmPick'); await page.selectOption('#eacmPick', { label: 'Ben Diaz' });
     await page.waitForFunction(() => /Ben Diaz/.test((document.querySelector('#eacmCard h3') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => fail('picking a trainee in the Trainee dropdown did not open their card'));

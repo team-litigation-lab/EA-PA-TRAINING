@@ -2,6 +2,7 @@
 // simulation; a shift runs from the briefing through five timed events (a ringing call is answered first) to the
 // debrief; the best calls with full replies score 100%, wrong calls with thin replies score under the 70% pass mark;
 // a trainee's run is logged as the day's Practice Lab (work log + best score), so the scorecards show it.
+// The simulation is the last activity of each lab (one try: a second ▶ Start the shift on the same day is refused).
 // Usage: node .github/scripts/live-sim.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
 const signIn = require('./sign-in.cjs');
@@ -19,6 +20,8 @@ const failures = []; const fail = (m) => failures.push(m);
     for (const d of days) {
       await page.evaluate(d => { state.isAdmin = false; state.progress = Object.fromEntries([...Array(10)].map((_, i) => [i + 1, { done: true, score: 90 }])); goto('tool', relatedTools(d)[0].id); }, d);
       await page.waitForTimeout(400);
+      const tabs = await page.evaluate(() => (toolState.wizardLabels || []).slice());
+      if (tabs[tabs.length - 1] !== 'Live Simulation') fail(`Day ${d}'s Practice Lab doesn't end on its Live Simulation activity: ${JSON.stringify(tabs)}`);
       if (!(await page.$('#simLaunch'))) fail(`Day ${d}'s Practice Lab page has no ▶ Live Simulation`);
     }
     // a run: best answers, or poor ones
@@ -46,6 +49,10 @@ const failures = []; const fail = (m) => failures.push(m);
     if (!log || log.dayId !== 3 || log.score !== 100) fail(`the run wasn't logged as Day 3's Practice Lab: ${JSON.stringify(log)}`);
     const best = await page.evaluate(() => (state.practiceProgress[relatedTools(3)[0].id] || {}).bestScore);
     if (best !== 100) fail(`the lab's best score wasn't updated (${best})`);
+    await page.evaluate(() => EAPASim.close(true));
+    // one try: the same day's shift can't be started again
+    await page.evaluate(() => EAPASim.open(3)); await page.click('.sim-go'); await page.waitForTimeout(300);
+    if (await page.$('#simResp, .sim-ring button, .sim-fi')) fail('Day 3\'s shift started a second time: the simulation is one try');
     await page.evaluate(() => EAPASim.close(true));
     const lo = await run(8, false);
     if (!(lo < 70)) fail(`wrong calls with thin replies scored ${lo}%, not under the 70% pass mark`);

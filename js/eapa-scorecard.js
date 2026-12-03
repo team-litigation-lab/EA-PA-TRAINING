@@ -23,7 +23,9 @@ if(typeof renderDashboard !== "function" || typeof DAYS === "undefined") return;
 const e = (s)=> String(s == null ? "" : s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = (v)=> typeof v === "number" && !isNaN(v);
 const avg = (a)=>{ const v = a.filter(num); return v.length ? v.reduce((x,y)=>x+y,0)/v.length : null; };
-const pct = (v)=> num(v) ? Math.round(v) + "%" : "—";
+// every score shows on a 1–5 scale (5 = 100%, the 70% pass mark = 3.5); the numbers underneath stay percentages
+const five = (v)=> Math.max(1, Math.min(5, v / 20));
+const pct = (v)=> num(v) ? five(v).toFixed(1) : "—";
 const tone = (v)=> !num(v) ? "" : v >= 85 ? "sc-hi" : v >= 70 ? "sc-mid" : "sc-lo";
 const WEEKS = [{n:1, label:"Week 1", days:[1,2,3,4,5]}, {n:2, label:"Week 2", days:[6,7,8,9,10]}];
 const isTrainee = ()=> !!(state.traineeId && !state.isAdmin);
@@ -46,9 +48,20 @@ function dayRow(dayId, src){
   const done = tools.filter(x=>num(x.best));
   const practice = avg(done.map(x=>x.best));
   const task = p && num(p.surpriseTaskScore) ? p.surpriseTaskScore : null;
-  const parts = [kc, qc, practice, task].filter(num);
+  const active = [kc, qc, practice, task].some(num) || tools.some(x=>x.runs > 0);
   return {d, dayId, p, kc, passed: !!(p && p.done), tries, firstTry, qc, qcRight, qcTotal: qcs.length, tools, practice, task,
-    average: parts.length ? avg(parts) : null, active: parts.length > 0 || tools.some(x=>x.runs > 0)};
+    average: active ? dayTotal({d, kc, qcRight, tools, task}) : null, active};
+}
+/* The day's score: every activity of the day, an activity not done counting as 0 —
+   the Knowledge Check, the Quick Checks on its slides (unanswered ones count as wrong), each of its Practice Labs, and the
+   random task once it has come up (a missed one already scores 0). Shown on the 1–5 scale. */
+function dayTotal(x){
+  const qn = Math.max(((x.d && x.d.quickChecks) || []).length, x.qcTotal || 0, x.qcRight || 0);
+  const parts = [num(x.kc) ? x.kc : 0];
+  if(qn) parts.push((x.qcRight || 0) / qn * 100);
+  (x.tools || []).forEach(t=>parts.push(num(t.best) ? t.best : 0));
+  if(num(x.task)) parts.push(x.task);
+  return avg(parts);
 }
 // the same score the dashboard's Ranking card and Admin → Rankings use, over a set of days
 function scoreOver(rec, days){
@@ -100,10 +113,10 @@ function weekRemark(w, rows, you){
   const doneN = rows.filter(r=>r.passed).length;
   let t = `${Yc} completed ${doneN} of ${w.days.length} days`;
   const a = avg(act.map(r=>r.average));
-  if(num(a)) t += `, averaging ${Math.round(a)}%`;
+  if(num(a)) t += `, averaging ${pct(a)} / 5`;
   t += ".";
-  if(best) t += ` Strongest: Day ${best.dayId} (${Math.round(best.average)}%).`;
-  if(weak && weak !== best) t += ` Worth another look: Day ${weak.dayId}${num(weak.kc) && weak.kc < 70 ? `'s Knowledge Check (${weak.kc}%)` : ` (${Math.round(weak.average)}%)`}.`;
+  if(best) t += ` Strongest: Day ${best.dayId} (${pct(best.average)} / 5).`;
+  if(weak && weak !== best) t += ` Worth another look: Day ${weak.dayId}${num(weak.kc) && weak.kc < 70 ? `'s Knowledge Check (${weak.kc}%)` : ` (${pct(weak.average)} / 5)`}.`;
   else if(num(a) && a >= 85) t += " A strong week — keep that pace.";
   return t;
 }
@@ -128,7 +141,7 @@ function scoreCardHtml(rows, fb, mode, you){
   const body = rows.map(x=>{
     const kcTip = num(x.kc) ? `Best ${x.kc}% · ${x.passed ? "passed" : "not yet passed (70% passes)"} · ${x.tries} attempt${x.tries === 1 ? "" : "s"}` : "Not taken yet";
     const prTip = x.tools.length ? x.tools.map(t=>`${toolName(t.t)}: ${num(t.best) ? `best ${t.best}% (${t.runs} run${t.runs === 1 ? "" : "s"})` : "no graded run yet"}`).join("\n") : "No Practice Lab for this day";
-    const avTip = num(x.average) ? `Average of ${[["Knowledge Check",x.kc],["Quick Checks",x.qc],["Practice Lab",x.practice],["Random task",x.task]].filter(p=>num(p[1])).map(p=>`${p[0]} ${Math.round(p[1])}%`).join(" + ")}` : "Nothing to average yet";
+    const avTip = num(x.average) ? `Every activity of the day, one not done counting as 0: Knowledge Check ${num(x.kc) ? Math.round(x.kc) + "%" : "not taken (0)"} · Quick Checks ${x.qcRight}/${Math.max(((x.d && x.d.quickChecks) || []).length, x.qcTotal)} · ${x.tools.map(t=>`${toolName(t.t)} ${num(t.best) ? t.best + "%" : "not done (0)"}`).join(" · ")}${num(x.task) ? ` · Random task ${x.task}%` : ""}` : "Nothing to average yet";
     return `<tr class="${x.active ? "" : "sc-idle"}">
       <th scope="row" class="sc-day"><b>Day ${x.dayId}</b><span>${e(x.d.title)}</span></th>
       ${cell(x.kc, kcTip, num(x.kc) ? `<small>${x.passed ? "✓ passed" : "not yet"}</small>` : "")}
@@ -161,7 +174,7 @@ function weeklyHtml(rows, myRec, pool, you){
       ${cell(avg(wr.map(r=>r.qc)), "Average of the week's Quick Checks")}
       ${cell(s.pr, "Average best score on the week's Practice Labs")}
       ${cell(s.tk, "Average of the week's random tasks")}
-      <td class="sc-num sc-avg ${s.any ? tone(s.score) : ""}" title="35% days completed · 25% Knowledge Checks · 25% Practice Lab · 15% random tasks (40/30/30 until a task is graded)">${s.any ? s.score : "—"}${s.any ? `<small>${s.score >= 70 ? "✓ passing" : "below 70"}</small>` : ""}</td>
+      <td class="sc-num sc-avg ${s.any ? tone(s.score) : ""}" title="35% days completed · 25% Knowledge Checks · 25% Practice Lab · 15% random tasks (40/30/30 until a task is graded)">${s.any ? pct(s.score) : "—"}${s.any ? `<small>${s.score >= 70 ? "✓ passing" : "below 3.5"}</small>` : ""}</td>
       <td class="sc-num ${num(bAvg) ? tone(bAvg) : ""}" title="${e(bs.length ? `Average week score of the ${bs.length} trainee${bs.length === 1 ? "" : "s"} in the batch who have started this week` : "No one in the batch has started this week yet")}">${num(bAvg) ? `${bAvg}<small>${bs.length} trainee${bs.length === 1 ? "" : "s"}</small>` : "—"}</td>
       <td class="sc-num">${place}</td>
       <td class="sc-remark"><div class="sc-fb">${e(weekRemark(w, wr, you))}</div></td>
@@ -197,7 +210,7 @@ function summaryLine(rows, pool, meRec, you){
   const all = avg(rows.map(r=>r.average)), passed = rows.filter(r=>r.passed).length;
   const Yc = you ? "You" : "They";
   if(!rows.some(r=>r.active)) return `${Yc} haven't been scored on anything yet. Scores, weekly progress and the ranking fill in as Knowledge Checks, Quick Checks and Practice Labs are completed.`;
-  let t = `${Yc} ${you ? "have" : "have"} passed ${passed} of ${rows.length} days` + (num(all) ? `, with an average of ${Math.round(all)}% across everything scored so far` : "") + ".";
+  let t = `${Yc} ${you ? "have" : "have"} passed ${passed} of ${rows.length} days` + (num(all) ? `, with an average of ${pct(all)} / 5 across every day started so far` : "") + ".";
   if(pool && pool.length && meRec){ const rk = ranked(pool, DAYS.map(d=>d.id)); const i = rk.findIndex(x=>x.r === meRec || (meRec.id && x.r.id === meRec.id)); if(i >= 0) t += ` That puts ${you ? "you" : "them"} #${i+1} of ${rk.length} in the batch.`; }
   const weak = rows.filter(r=>num(r.kc) && r.kc < 70);
   if(weak.length) t += ` Next step: retake ${weak.map(r=>`Day ${r.dayId}`).join(", ")}'s Knowledge Check${weak.length > 1 ? "s" : ""}.`;
@@ -210,14 +223,14 @@ function tiles(rows, pool, meRec){
   if(pool && pool.length && meRec){ const rk = ranked(pool, DAYS.map(d=>d.id)); const i = rk.findIndex(x=>x.r === meRec || (meRec.id && x.r.id === meRec.id)); if(i >= 0){ rank = "#" + (i+1); of = ` of ${rk.length}`; } }
   const w = WEEKS.map(x=>scoreOver(meRec, x.days));
   const t = (n, l)=>`<div class="sc-tile"><div class="sc-tile-n">${n}</div><div class="sc-tile-l">${l}</div></div>`;
-  return `<div class="sc-tiles">${t(pct(all), "Overall average")}${t(`${rows.filter(r=>r.passed).length}/${rows.length}`, "Days passed")}${t(rank + `<small>${of}</small>`, "Batch ranking")}${w.map((s,i)=>t(s.any ? s.score : "—", `Week ${i+1} score`)).join("")}</div>`;
+  return `<div class="sc-tiles">${t(pct(all), "Overall average")}${t(`${rows.filter(r=>r.passed).length}/${rows.length}`, "Days passed")}${t(rank + `<small>${of}</small>`, "Batch ranking")}${w.map((s,i)=>t(s.any ? pct(s.score) : "—", `Week ${i+1} score`)).join("")}</div>`;
 }
 // the pass mark, stated once at the top of a trainee's scorecard, with where they stand against it
 function passBand(rows){
   const all = avg(rows.map(r=>r.average)), below = rows.filter(r=>num(r.average) && r.average < 70).length;
-  const st = !num(all) ? ["sc-pb-none", "Nothing scored yet"] : all >= 70 ? ["sc-pb-ok", `✓ Passing · overall ${Math.round(all)}%`] : ["sc-pb-lo", `Below the pass mark · overall ${Math.round(all)}%`];
-  return `<div class="sc-passband"><span class="sc-pb-mark">🎯 Passing score <b>70%</b></span>
-    <span class="sc-pb-txt">Each Knowledge Check, Practice Lab, Quick Check set, random task, day and week passes at 70%. Green 85%+ · amber 70–84% · orange below 70%.${below ? ` ${below} day${below === 1 ? " is" : "s are"} below it — see 🎯 Focus on.` : ""}</span>
+  const st = !num(all) ? ["sc-pb-none", "Nothing scored yet"] : all >= 70 ? ["sc-pb-ok", `✓ Passing · overall ${pct(all)} / 5`] : ["sc-pb-lo", `Below the pass mark · overall ${pct(all)} / 5`];
+  return `<div class="sc-passband"><span class="sc-pb-mark">🎯 Passing score <b>3.5 / 5</b> (70%)</span>
+    <span class="sc-pb-txt">Scores are on a 1–5 scale (5 = 100%). Each Knowledge Check, Practice Lab, Quick Check set, random task, day and week passes at 3.5 (70%). A day's score counts every activity of the day: one not done counts as 0. Green 4.3+ · amber 3.5–4.2 · orange below 3.5.${below ? ` ${below} day${below === 1 ? " is" : "s are"} below it — see 🎯 Focus on.` : ""}</span>
     <span class="sc-pb-st ${st[0]}">${st[1]}</span></div>`;
 }
 function sections(o){
@@ -228,7 +241,7 @@ function sections(o){
   return `${tiles(o.rows, o.pool, o.meRec)}
     ${o.you ? passBand(o.rows) : ""}
     <p class="sc-summary">${e(summaryLine(o.rows, o.pool, o.meRec, o.you))}</p>
-    ${mine ? `<section class="sc-sec sc-mine">${EAPACM.mine()}</section>` : `<section class="sc-sec"><h3>🏅 Score Card</h3><p class="sc-note">Every score, day by day, with the trainer's feedback beside it. Green 85%+ · amber 70–84% · orange below 70%. Hover a score to see how it was worked out.</p>${scoreCardHtml(o.rows, o.fb, o.mode, o.you)}</section>`}
+    ${mine ? `<section class="sc-sec sc-mine">${EAPACM.mine()}</section>` : `<section class="sc-sec"><h3>🏅 Score Card</h3><p class="sc-note">Every score, day by day, with the trainer's feedback beside it. Scores are on a 1–5 scale (5 = 100%, 3.5 passes); a day's score counts every activity of the day, one not done as 0. Green 4.3+ · amber 3.5–4.2 · orange below 3.5. Hover a score to see how it was worked out.</p>${scoreCardHtml(o.rows, o.fb, o.mode, o.you)}</section>`}
     <section class="sc-sec"><h3>📊 Weekly Progress</h3><p class="sc-note">Week 1 is Days 1–5, Week 2 is Days 6–10. The week score uses the same formula as the ranking; the batch average is everyone in the batch who has started that week.</p>${weeklyHtml(o.rows, o.meRec, o.pool, o.you)}</section>
     <section class="sc-sec"><h3>🏆 Ranking${o.batch ? ` · Batch ${e(o.batch)}` : ""}</h3><p class="sc-note">Score = 35% days completed · 25% Knowledge Checks · 25% Practice Lab · 15% random tasks (40/30/30 until a task is graded).${o.you ? " Other trainees show as first name and last initial." : ""}</p>${rankingHtml(o.pool, o.meRec, o.rankNote, o.you)}</section>`;
 }
@@ -318,7 +331,7 @@ window.EXTRA_ROUTE_LABELS = Object.assign(window.EXTRA_ROUTE_LABELS || {}, {scor
 window.renderScorecardPage = renderScorecardPage;
 // (the week and overall scores, for Admin → 🏆 Rankings & Progress Report: js/eapa-admin-shell.js)
 window.eapaScores = {WEEKS, scoreOver, ranked, rankingHtml};
-window.EAPAScore = {dayRow, scoreOver};   // (the Admin 🏅 Scorecards table, js/eapa-cm-scorecard.js)
+window.EAPAScore = {dayRow, scoreOver, dayTotal, five};   // (the Admin 🏅 Scorecards table, js/eapa-cm-scorecard.js)
 if(typeof renderTopbar === "function"){
   const __top = renderTopbar;
   renderTopbar = function(){

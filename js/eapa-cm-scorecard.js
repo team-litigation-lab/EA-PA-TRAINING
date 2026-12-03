@@ -21,7 +21,9 @@ const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;
 const Q = s => E(String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
 const num = v => typeof v === "number" && !isNaN(v);
 const avg = a => { const v = a.filter(num); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
-const P = v => num(v) ? Math.round(v) + "%" : "—";
+// scores show on a 1–5 scale (5 = 100%; the 70% pass mark is 3.5), as on 🏅 My Scorecard (EAPAScore.five)
+const F = v => (window.EAPAScore && EAPAScore.five ? EAPAScore.five(v) : Math.max(1, Math.min(5, v / 20))).toFixed(1);
+const P = v => num(v) ? F(v) : "—";
 const PASS = 70;
 const tint = v => !num(v) ? "none" : v >= 85 ? "hi" : v >= PASS ? "ok" : "lo";
 const nameOf = r => (typeof cleanName === "function" ? cleanName(r.name) : r.name) || r.id;
@@ -61,9 +63,11 @@ function sheet(rec, own){
       t.runs = Math.max(t.runs || 0, work.filter(x => x.kind === "lab" && (x.toolId || x.label) === key).length);
     });
     const practice = avg(tools.map(t => t.best));
-    const parts = [r.kc, r.qc, practice, r.task].filter(num);
-    return Object.assign({}, r, {d, n, seen, work, quiz, tools, practice, pp: src.pp, average: parts.length ? avg(parts) : null,
-      active: r.active || seen > 0 || work.length > 0});
+    // the day's score counts every activity of the day, one not done as 0 (EAPAScore.dayTotal), once the day is started
+    const active = r.active || seen > 0 || work.length > 0;
+    const total = window.EAPAScore && EAPAScore.dayTotal ? EAPAScore.dayTotal(Object.assign({}, r, {d, tools}))
+      : avg([r.kc, r.qc, practice, r.task].filter(num));
+    return Object.assign({}, r, {d, n, seen, work, quiz, tools, practice, pp: src.pp, average: active ? total : null, active});
   });
   const scored = days.filter(r => num(r.average));
   const overall = scored.length ? Math.round(avg(scored.map(r => r.average))) : null;
@@ -82,18 +86,18 @@ function dayCell(r){
   // the day's score, then what it is made of in a small table inside the cell
   const line = (k, v, t) => `<tr><th>${k}</th><td class="${t ? "eacm-m-" + t : ""}">${v}</td></tr>`;
   const rows = [
-    line("KC", num(r.kc) ? r.kc + "%" : "—", num(r.kc) ? tint(r.kc) : ""),
-    line("Lab", num(r.practice) ? Math.round(r.practice) + "%" : "—", num(r.practice) ? tint(r.practice) : ""),
+    line("KC", P(r.kc), num(r.kc) ? tint(r.kc) : ""),
+    line("Lab", P(r.practice), num(r.practice) ? tint(r.practice) : ""),
     r.qcTotal ? line("QC", `${r.qcRight}/${r.qcTotal}`, tint(r.qc)) : "",
-    num(r.task) ? line("Task", r.task + "%", tint(r.task)) : "",
+    num(r.task) ? line("Task", P(r.task), tint(r.task)) : "",
     line("Slides", `${r.seen}/${r.n}`, "")].join("");
-  const tip = [`Day ${r.dayId} — ${r.d.title}`, `Score ${P(r.average)}${r.passed ? " · Knowledge Check passed" : ""}`,
+  const tip = [`Day ${r.dayId} — ${r.d.title}`, `Score ${P(r.average)} / 5${r.passed ? " · Knowledge Check passed" : ""}`,
     ...r.tools.filter(t => num(t.best)).map(t => `Practice Lab · ${toolName(t.t)}: ${t.best}%`), ...r.work.slice(-3).map(e => `${e.label}: ${e.score}%`)].join("\n");
   return `<td class="eacm-c eacm-${tint(r.average)}" title="${E(tip)}"><b>${P(r.average)}${r.passed ? ' <span class="eacm-tick">✓</span>' : ""}</b>
     <table class="eacm-mini">${rows}</table></td>`;
 }
 function table(rows){
-  const cols = ["Trainee", "Batch", "Registered", "Days passed", "Overall", ...DAYS.map(d => `Day ${d.id} %`)];
+  const cols = ["Trainee", "Batch", "Registered", "Days passed", "Overall", ...DAYS.map(d => `Day ${d.id} (1–5)`)];
   const sel = state.eacmId;
   return `<div class="eacm-sheet"><div class="eacm-scroll"><table class="eacm-t">
       <thead><tr class="eacm-letters"><th></th>${cols.map((_, i) => `<th>${LETTERS[i] || ""}</th>`).join("")}</tr>
@@ -122,7 +126,7 @@ const SUBS = {accuracy: "Accuracy", presence: "Executive presence", risk: "Risk 
   bluf: "BLUF", composure: "Composure", act: "ACT protocol"};
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const level = v => v >= 85 ? "Proficient" : v >= PASS ? "Developing" : "Requires Remediation";
-const passLine = v => v >= PASS ? `${PASS}% passes: this passes.` : `Below the ${PASS}% pass mark.`;
+const passLine = v => v >= PASS ? `${F(v)} / 5 (${Math.round(v)}%): 3.5 passes, so this passes.` : `${F(v)} / 5 (${Math.round(v)}%): below the 3.5 pass mark.`;
 function subsLine(e){
   const xs = Object.entries((e && e.subs) || {}).filter(([k, v]) => SUBS[k] && num(v)).map(([k, v]) => `${SUBS[k]} ${v}%`);
   return xs.length ? `By area: ${xs.join(" · ")}.` : "";
@@ -145,8 +149,8 @@ function scoreRows(r){
         : hasN && q.correct ? [`${q.correct} of ${q.total} questions right.`] : [],
       wrong: missed.length ? missed.map(m => `Missed: ${m}`) : r.kc < 100 ? [`${100 - r.kc}% of the questions answered wrong (which ones wasn't recorded for this attempt).`] : [],
       better: r.kc >= 100 ? [] : [`Re-read ${D}'s slides on ${missed.length ? "the questions missed" : "the points missed"}, then retake the Knowledge Check${r.kc >= PASS ? " to lift the score" : ""}.`]});
-  } else rows.push({name: "Knowledge Check", sub: "not taken yet", score: null, why: ["Not taken yet, so it isn't in the day's score."], great: [], wrong: [],
-    better: [`Finish ${D}'s slides, then take its Knowledge Check (${PASS}% passes).`]});
+  } else rows.push({name: "Knowledge Check", sub: "not taken yet", score: null, why: ["Not taken yet: it counts as 0 in the day's score."], great: [], wrong: [],
+    better: [`Finish ${D}'s slides, then take its Knowledge Check (3.5 / 70% passes).`]});
   // Quick Checks
   if(r.qcTotal){
     const bad = r.qcTotal - r.qcRight;
@@ -160,7 +164,7 @@ function scoreRows(r){
   r.tools.forEach(t => {
     const id = t.t && t.t.id, name = toolName(t.t);
     const runs = r.work.filter(e => e.kind === "lab" && num(e.score) && (e.toolId === id || (!e.toolId && e.label === (t.t && t.t.title))));
-    if(!num(t.best)){ rows.push({name, sub: "Practice Lab · not run yet", score: null, why: ["Not run yet, so it isn't in the day's score."], great: [], wrong: [],
+    if(!num(t.best)){ rows.push({name, sub: "Practice Lab · not run yet", score: null, why: ["Not run yet: it counts as 0 in the day's score."], great: [], wrong: [],
       better: [`Open ${name} in the Practice Lab and complete every part.`]}); return; }
     const e = runFor(runs, t.best), noted = e && ((e.strengths || []).length || (e.gaps || []).length || (e.growth || []).length);
     const scores = runs.map(x => x.score + "%");
@@ -207,7 +211,7 @@ function makeup(r, fb){
     <tbody>${rows.map(x => `<tr>
       <th scope="row"><b>${E(x.name)}</b><small>${E(x.sub)}${x.run && x.run.at ? ` · ${E(new Date(x.run.at).toLocaleDateString())}` : ""}</small>
         ${x.run && x.run.excerpt ? `<details class="eacm-ex"><summary>Their answer</summary><p>${E(x.run.excerpt)}</p></details>` : ""}</th>
-      <td class="eacm-sc"><span class="eacm-pill eacm-${num(x.score) ? tint(x.score) : "none"}">${num(x.score) ? Math.round(x.score) + "%" : "—"}</span></td>
+      <td class="eacm-sc"><span class="eacm-pill eacm-${num(x.score) ? tint(x.score) : "none"}">${num(x.score) ? F(x.score) : "—"}</span></td>
       <td class="eacm-w">${cellList(x.why, "—")}</td>
       <td class="eacm-g">${cellList(x.great, num(x.score) ? "Nothing noted." : "—")}</td>
       <td class="eacm-b">${cellList(x.wrong, num(x.score) ? (x.score >= 100 ? "Nothing — full marks." : "Nothing noted.") : "—")}</td>
@@ -219,23 +223,23 @@ function makeup(r, fb){
    index of what is below the pass mark, then each day's activities and feedback, folded until opened); 📅 Day scores
    (one line of numbers per day, nothing else); and how the scores are worked out, folded at the bottom. Each fact is
    shown once: the numbers in Day scores, the explanations in the day's feedback, and Focus on only points to them. */
-const cell = (v, t) => `<td class="eacm-c eacm-${num(v) ? tint(v) : "none"}">${num(v) ? Math.round(v) + "%" : "—"}${t ? `<small>${t}</small>` : ""}</td>`;
+const cell = (v, t) => `<td class="eacm-c eacm-${num(v) ? tint(v) : "none"}">${P(v)}${t ? `<small>${t}</small>` : ""}</td>`;
 function daysTable(s, r, you){
   const head = `<thead><tr><th>Day</th><th>Day score</th><th>✍️ Knowledge Check</th><th>🛠 Practice Lab</th><th>❓ Quick Checks</th><th>⚡ Random task</th><th>📖 Slides</th><th>💬 Feedback</th></tr></thead>`;
   const rows = s.days.map(d => {
     if(!d.active) return `<tr class="eacm-off"><td><b>Day ${d.dayId}</b><small>${E(d.d.title)}</small></td><td class="eacm-c eacm-none">—</td><td colspan="6" class="eacm-ns">Not started</td></tr>`;
     const below = scoreRows(d).filter(x => num(x.score) && x.score < PASS).length, f = s.fb[d.dayId];
     return `<tr><td><b>Day ${d.dayId}</b><small>${E(d.d.title)}</small></td>
-      ${cell(d.average, d.passed ? "✓ passed" : num(d.average) ? (d.average >= PASS ? "passing" : "below " + PASS + "%") : "")}
-      ${cell(d.kc, num(d.kc) ? (d.tries > 1 ? `${d.tries} tries` : "") : "not taken")}
+      ${cell(d.average, d.passed ? "✓ passed" : num(d.average) ? (d.average >= PASS ? "passing" : "below 3.5") : "")}
+      ${cell(d.kc, num(d.kc) ? (d.tries > 1 ? `${d.tries} tries` : "") : "not taken (0)")}
       ${cell(d.practice, d.tools.length ? `${d.tools.filter(t => num(t.best)).length}/${d.tools.length} labs` : "")}
       ${d.qcTotal ? cell(d.qc, `${d.qcRight}/${d.qcTotal} right`) : `<td class="eacm-c eacm-none">—</td>`}
       ${cell(d.task, "")}
       <td class="eacm-c eacm-none">${d.seen}/${d.n}</td>
-      <td class="eacm-fbc"><button type="button" class="eacm-go" onclick="EAPACM.goDay('${Q(r.id)}', ${d.dayId})">Open ↑</button>${below ? `<small class="eacm-lo-t">${below} below ${PASS}%</small>` : ""}${f ? `<small>✍ ${f.status === "sent" ? "trainer feedback sent" : "trainer draft"}</small>` : ""}</td></tr>`;
+      <td class="eacm-fbc"><button type="button" class="eacm-go" onclick="EAPACM.goDay('${Q(r.id)}', ${d.dayId})">Open ↑</button>${below ? `<small class="eacm-lo-t">${below} below 3.5</small>` : ""}${f ? `<small>✍ ${f.status === "sent" ? "trainer feedback sent" : "trainer draft"}</small>` : ""}</td></tr>`;
   }).join("");
   return `<div class="eacm-dsw"><table class="eacm-days">${head}<tbody>
-    ${you ? "" : `<tr class="eacm-ov"><td><b>Overall</b><small>${s.passedN} of ${DAYS.length} days passed</small></td>${cell(s.overall, "")}<td colspan="6" class="eacm-ns">The average of the days scored so far. A day's score is the average of its Knowledge Check, Practice Lab, Quick Checks and random task.</td></tr>`}
+    ${you ? "" : `<tr class="eacm-ov"><td><b>Overall</b><small>${s.passedN} of ${DAYS.length} days passed</small></td>${cell(s.overall, "")}<td colspan="6" class="eacm-ns">The average of the days started so far, on a 1–5 scale (3.5 passes). A day's score counts every activity of the day: its Knowledge Check, Quick Checks, each Practice Lab and the random task; one not done counts as 0.</td></tr>`}
     ${rows}</tbody></table></div>`;
 }
 function focusTable(s, r){
@@ -244,12 +248,12 @@ function focusTable(s, r){
   s.days.forEach(d => { if(d.active) scoreRows(d).forEach(x => { if(num(x.score) && x.score < PASS) items.push({day: d.dayId, title: x.name, score: x.score,
     why: (x.wrong || []).slice(0, 2).join(" · ") || "Nothing noted.", better: (x.better || [])[0] || "See the day's feedback."}); }); });
   items.sort((a, b) => a.score - b.score);
-  if(!items.length) return `<p class="eacm-okp">${num(s.overall) ? `✓ Nothing below the ${PASS}% pass mark: every score so far is ${PASS}% or better.` : "Nothing scored yet."}</p>`;
+  if(!items.length) return `<p class="eacm-okp">${num(s.overall) ? `✓ Nothing below the 3.5 pass mark: every score so far is 3.5 or better.` : "Nothing scored yet."}</p>`;
   const open = state.eacmOpen || {}, all = !!open["focus:" + r.id], SHOW = 5, shown = all ? items : items.slice(0, SHOW);
-  return `<div class="eacm-fo"><p class="eacm-fo-h">🎯 Focus on <small>below the ${PASS}% pass mark, lowest first · the full explanation is in the day below</small></p>
+  return `<div class="eacm-fo"><p class="eacm-fo-h">🎯 Focus on <small>below the 3.5 pass mark, lowest first · the full explanation is in the day below</small></p>
     <div class="eacm-sw"><table class="eacm-fo-t"><thead><tr><th>Item</th><th>Day</th><th>Score</th><th>❌ What was wrong</th><th>💡 What to do</th></tr></thead><tbody>
     ${shown.map(it => `<tr><th scope="row">${E(it.title.replace(/^Day \d+ · /, ""))}</th><td><button type="button" class="eacm-go" onclick="EAPACM.goDay('${Q(r.id)}', ${it.day})">Day ${it.day} ↓</button></td>
-      <td class="eacm-sc"><span class="eacm-pill eacm-${tint(it.score)}">${Math.round(it.score)}%</span></td><td>${E(it.why)}</td><td>${E(it.better)}</td></tr>`).join("")}
+      <td class="eacm-sc"><span class="eacm-pill eacm-${tint(it.score)}">${F(it.score)}</span></td><td>${E(it.why)}</td><td>${E(it.better)}</td></tr>`).join("")}
     </tbody></table></div>
     ${items.length > SHOW ? `<button type="button" class="eacm-more" onclick="EAPACM.toggle('focus:${Q(r.id)}')">${all ? "Show fewer" : `Show all ${items.length}`}</button>` : ""}</div>`;
 }
@@ -260,7 +264,7 @@ function feedbackDays(s, r){
     const rows = scoreRows(d).filter(x => num(x.score)), below = rows.filter(x => x.score < PASS).length, key = `fb:${r.id}:${d.dayId}`;
     return `<details class="eacm-day" id="eacm-day-${d.dayId}" data-day="${d.dayId}" ${open[key] ? "open" : ""} ontoggle="EAPACM.mark('${Q(key)}', this.open)">
       <summary><b>Day ${d.dayId}</b><span class="eacm-dt">${E(d.d.title)}</span>
-        <em>${rows.length} scored${below ? ` · <i class="eacm-lo-t">${below} below ${PASS}%</i>` : ""}</em><span class="eacm-pill eacm-${num(d.average) ? tint(d.average) : "none"}">${P(d.average)}</span></summary>
+        <em>${rows.length} scored${below ? ` · <i class="eacm-lo-t">${below} below 3.5</i>` : ""}</em><span class="eacm-pill eacm-${num(d.average) ? tint(d.average) : "none"}">${P(d.average)}</span></summary>
       ${makeup(d, s.fb)}</details>`;
   }).join("");
 }
@@ -269,16 +273,17 @@ function card(s, you){
   return `<div class="eacm-card${you ? " eacm-you" : ""}" id="eacmCard">
     ${you ? "" : `<div class="eacm-card-h"><div><p class="eacm-k">Trainee scorecard</p><h3>${E(nameOf(r))}</h3>
       <p class="eacm-k2">${E(typeof batchLabel === "function" ? batchLabel(batchKey(r)) : r.batch || "")}${r.registeredAt ? ` · registered ${E(new Date(r.registeredAt).toLocaleDateString())}` : ""}</p></div>
-      <div class="eacm-card-chips"><span class="eacm-big eacm-${tint(s.overall)}">Overall ${P(s.overall)}</span><span class="eacm-st2 eacm-${st.c}">${st.t}</span><span class="eacm-pm">${s.passedN} of ${DAYS.length} days passed · pass mark ${PASS}%</span></div></div>`}
+      <div class="eacm-card-chips"><span class="eacm-big eacm-${tint(s.overall)}">Overall ${P(s.overall)} / 5</span><span class="eacm-st2 eacm-${st.c}">${st.t}</span><span class="eacm-pm">${s.passedN} of ${DAYS.length} days passed · pass mark 3.5 / 5</span></div></div>`}
     <div class="eacm-sec"><h4>💬 Feedback on each activity <small>· every score explained: why, what went well, what was wrong, what to do better</small></h4>
       ${focusTable(s, r)}
       <div class="eacm-btns"><button type="button" class="eacm-more" onclick="EAPACM.allDays('${Q(r.id)}', true)">Open every day</button><button type="button" class="eacm-more" onclick="EAPACM.allDays('${Q(r.id)}', false)">Close every day</button></div>
       ${feedbackDays(s, r)}</div>
     <div class="eacm-sec"><h4>📅 Day scores</h4>${daysTable(s, r, you)}</div>
     <details class="eacm-how"><summary>How these scores are worked out</summary>
-      <ul><li><b>Day score</b> = the average of the day's Knowledge Check, Practice Lab (the best run of each lab), Quick Checks and random task, whichever have a score.</li>
-        <li><b>Overall</b> = the average of the days scored so far. A day is <b>passed</b> when its Knowledge Check is passed.</li>
-        <li><b>Pass mark ${PASS}%</b> for every score. Green 85%+ · light green ${PASS}–84% · orange below ${PASS}%.</li>
+      <ul><li><b>Scale</b>: every score is on a 1–5 scale: 5 is 100%, 3.5 is the 70% pass mark (a score is its percentage ÷ 20, never below 1).</li>
+        <li><b>Day score</b> = every activity of the day together: its Knowledge Check, Quick Checks (unanswered ones count as wrong), each Practice Lab (the best run) and the random task once it has come up. An activity not done counts as 0, so it pulls the day's score down.</li>
+        <li><b>Overall</b> = the average of the days started so far. A day is <b>passed</b> when its Knowledge Check is passed.</li>
+        <li><b>Pass mark 3.5</b> for every score. Green 4.3+ · light green 3.5–4.2 · orange below 3.5.</li>
         <li>Live Roleplays are graded and explained in the day's feedback, but don't count in the day score. Slides reached is shown for progress only.</li></ul></details>
   </div>`;
 }
@@ -352,9 +357,9 @@ window.EAPACM = {
     const k = state.scFolder, rows = members(k).map(r => sheet(r));
     if(!rows.length){ if(typeof toast === "function") toast("No trainees in this batch."); return; }
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const head = ["Trainee", "Batch", "Registered", "Days passed", "Overall %", "Status", ...DAYS.map(d => `Day ${d.id} %`)];
+    const head = ["Trainee", "Batch", "Registered", "Days passed", "Overall (1–5)", "Status", ...DAYS.map(d => `Day ${d.id} (1–5)`)];
     const lines = rows.map(s => [nameOf(s.rec), typeof batchLabel === "function" ? batchLabel(batchKey(s.rec)) : s.rec.batch, s.rec.registeredAt ? String(s.rec.registeredAt).slice(0, 10) : "",
-      `${s.passedN}/${DAYS.length}`, num(s.overall) ? s.overall : "", status(s).t, ...s.days.map(d => num(d.average) ? Math.round(d.average) : "")].map(q).join(","));
+      `${s.passedN}/${DAYS.length}`, num(s.overall) ? F(s.overall) : "", status(s).t, ...s.days.map(d => num(d.average) ? F(d.average) : "")].map(q).join(","));
     const name = `EA-PA-Scores-${String(typeof batchLabel === "function" ? batchLabel(k) : k).replace(/[^\w-]+/g, "_")}.csv`;
     if(typeof saveBlob === "function") saveBlob(new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\n")], {type: "text/csv;charset=utf-8"}), name);
     if(typeof toast === "function") toast(`Downloaded scores for ${rows.length} trainee${rows.length === 1 ? "" : "s"}.`);
