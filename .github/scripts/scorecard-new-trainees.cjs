@@ -69,7 +69,7 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
         await page.evaluate(() => LSHScorecard.reload());
         await page.evaluate(() => LSHScorecard.batch(''));
         const d1Of = () => page.evaluate(() => { const sec = document.querySelector('.lsc-admin #lsc-scores'); if (!sec) return null;
-            const hs = [...sec.querySelectorAll('thead th')].map(t => t.textContent.trim()), i = hs.indexOf('Day 1 (1–5)');
+            const hs = [...sec.querySelectorAll('thead tr.lsc-head th')].map(t => t.textContent.trim()), i = hs.indexOf('Day 1 (1–5)');
             const tr = [...sec.querySelectorAll('tbody tr')].find(x => /Hal Late/.test(x.cells[0].textContent)); return tr && i >= 0 ? tr.cells[i].innerText.trim() : null; });
         const want90 = await page.evaluate(() => EAPAScore.five(EAPAScore.dayTotal({ d: DAYS[0], kc: 90, qcRight: 0, tools: relatedTools(1).map(() => ({ best: null })) })).toFixed(1));
         for (let i = 0; i < 20 && ((await d1Of()) || '') !== want90; i++) await page.waitForTimeout(300);
@@ -94,7 +94,7 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
         // a trainee's card: their days, and every graded piece with why it scored what it did
         await page.evaluate(() => LSHScorecard.pick('hal-late--b112826'));
         await page.waitForFunction(() => /Hal Late/.test((document.querySelector('.lsc-admin .lsc-card h3') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => fail("picking Hal Late didn't open their card"));
-        const card = await page.evaluate(() => (document.querySelector('.lsc-admin .lsc-card') || {}).innerText || '');
+        const card = await page.evaluate(() => { const c = document.querySelector('.lsc-admin .lsc-card'); if(!c) return ''; c.querySelectorAll('details').forEach(d => { d.open = true; }); return c.innerText; });
         for (const t of ['Day 1', 'Knowledge Check', 'Why this score', 'Passed']) if (!card.includes(t)) fail(`Hal Late's card has no "${t}"`);
         // 💬 📐 📚 Case Management's card features (the standard): the rubric profile, each day's slides, the trainer's feedback on
         // a graded piece (kept in scfb:<id>) and the trainee's view of it
