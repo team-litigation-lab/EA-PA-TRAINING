@@ -48,7 +48,7 @@ const failures = []; const fail = (m) => failures.push(m);
     await page.click('#lsc-scores tbody tr:has-text("Ana Cruz")');
     await page.waitForFunction(() => /Ana Cruz/.test((document.querySelector('.lsc-admin .lsc-card h3') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => fail('clicking a row did not open their card'));
     const cardTxt = await page.$eval('.lsc-admin .lsc-card', c => { c.querySelectorAll('details').forEach(d => { d.open = true; }); return c.innerText; });   // ▸ What makes up this score, opened
-    for (const t of ['Ana Cruz', 'Overall', 'Days passed', 'Knowledge Check', 'Client Dossier', 'Missed the travel rule', 'Clear headings', 'Check the Client Profile first', 'What was wrong', 'To do better', 'Missed: What goes in a BLUF?'])
+    for (const t of ['Ana Cruz', 'Overall', 'Days passed', 'Knowledge Check', 'Client Dossier', 'Missed the travel rule', 'Clear headings', 'Check the Client Profile first', 'What was wrong', 'What could have been done better', 'What you did great', 'Missed: What goes in a BLUF?'])
       if (!cardTxt.toLowerCase().includes(t.toLowerCase())) fail(`the trainee's card has no "${t}"`);
     // Day 1's score counts every activity of the day (a day is Passed when its Knowledge Check is)
     const d1 = await page.$eval('.lsc-admin .lsc-card tr.lsc-day', d => d.cells[0].innerText + ' ' + d.cells[1].innerText);

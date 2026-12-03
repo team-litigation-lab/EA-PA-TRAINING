@@ -13604,8 +13604,8 @@ function logWork(entry){
 }
 (function wrapEvaluators(){
   const origLab = runRubricEvaluation;
-  runRubricEvaluation = async function(label, ctx, text, notes){
-    const rep = await origLab(label, ctx, text, notes);
+  runRubricEvaluation = async function(label, ctx, text, notes, ...more){   // (...more: opts, e.g. the calendar's {built, assessment})
+    const rep = await origLab(label, ctx, text, notes, ...more);
     if(/^Random Task/.test(label)) return rep;   // random tasks are logged by submitTask as their own kind
     try{ const wd = workDayFromContext(label); setTimeout(()=>autoReviewDay(wd), 4000); logWork({kind:"lab", dayId:wd, toolId:state.toolId||null, label, score:rep.totalScore, tier:rep.gradeTier,
       strengths:(rep.strengths||[]).slice(0,3), gaps:(rep.blindspots||[]).slice(0,3), growth:(rep.growthSuggestions||[]).slice(0,2), excerpt:String(text||"").slice(0,700),
@@ -18259,7 +18259,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/days/day9/scripts.js?v=4"></script>
 <script src="/js/days/day10/notes.js?v=2"></script>
 <script src="/js/days/day10/scripts.js?v=2"></script>
-<script src="/js/eapa-updates.js?v=gold-10"></script>
+<script src="/js/eapa-updates.js?v=gold-11"></script>
 <!-- ⧉ Side by side: the lesson notes, the day's handout or a Portal tool beside the slide, on every day -->
 <script src="/js/eapa-toolframe.js?v=1"></script>
 <script src="/js/portal-link.js?v=3"></script>
@@ -18271,7 +18271,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-compliance-monitor.js?v=2"></script>
 <script src="/js/eapa-cm-scorecard.js?v=16"></script>
 <!-- 🏅 The standard LSH Scorecard (the same file in every linear course): every approved trainee, by batch, read by itself; EA PA's grading plugged in -->
-<script src="/js/lsh-scorecard.js?v=2026.12.03-sheet"></script>
+<script src="/js/lsh-scorecard.js?v=2026.12.03-why"></script>
 <script src="/js/eapa-scorecard-setup.js?v=2026.12.03-cmfeat"></script>
 <script src="/js/eapa-admin-shell.js?v=13"></script>
 <script src="/js/eapa-attempt-reset.js?v=2"></script>

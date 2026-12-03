@@ -3215,8 +3215,8 @@ window.fitTopicsModal = fitTopicsModal;
   const tag = (report)=>{ if(report && typeof report === "object") report.eliasProfile = true; return report; };
 
   const __rre = runRubricEvaluation;
-  runRubricEvaluation = async function(label, context, submission, notes){
-    return tag(await __rre.call(this, label, withProfile(context), submission, (notes||"") + PROFILE_NOTES));
+  runRubricEvaluation = async function(label, context, submission, notes, ...more){   // (...more: opts, e.g. the calendar's {built, assessment})
+    return tag(await __rre.call(this, label, withProfile(context), submission, (notes||"") + PROFILE_NOTES, ...more));
   };
   // The call graders read the situation from scenario.topic.context / persona.context, so add the profile there.
   const withTopicProfile = (scenario, extra)=> scenario && scenario.topic
