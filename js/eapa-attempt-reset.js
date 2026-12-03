@@ -27,7 +27,8 @@ async function take(rec){
   if(!at || Date.now() - new Date(at).getTime() > MAX_AGE) return false;
   const g = grant();
   if(g && g.at >= at) return false;
-  await save({at, used: {}});
+  // (labResetActions: the activities the trainer ticked, js/eapa-reset-picker.js; none on the record: every exercise)
+  await save({at, used: {}, only: Array.isArray(rec.labResetActions) ? rec.labResetActions.slice() : null});
   return true;
 }
 
@@ -39,14 +40,22 @@ applyLabAttemptReset = window.applyLabAttemptReset = async function(rec){
 };
 window.showLabAttemptReset = async function(){
   state.labResetRenderPending = true;
-  toast("🔁 Your trainer reset your Practice Lab: each exercise you already submitted can be submitted once more.");
+  const g = grant(), K = window.eapaLabActions;
+  toast(g && Array.isArray(g.only) && K
+    ? "🔁 Your trainer reset: " + g.only.map(a => { const k = K.info(a); return (k.day ? "Day " + k.day + " " : "") + k.label; }).join(", ") + " can be submitted once more."
+    : "🔁 Your trainer reset your Practice Lab: each exercise you already submitted can be submitted once more.");
 };
 
 // with a grant, the lab's Repeat buttons are open (useLabAttempt below still allows each exercise only once more)
 const __left = labAttemptsRemaining;
+let taking = false;
 labAttemptsRemaining = window.labAttemptsRemaining = function(){
-  const n = __left.apply(this, arguments);
-  return n > 0 || !grant() ? n : 1;
+  const n = __left.apply(this, arguments), g = grant();
+  if(n > 0 || !g || taking) return n > 0 ? n : g || taking ? 1 : n;
+  // a reset of chosen activities opens the Repeat buttons only on a day that has one of them still to use
+  if(Array.isArray(g.only)){ const day = arguments[0], dayOf = window.eapaLabActions ? eapaLabActions.dayOf : () => null;
+    return g.only.some(a => !(g.used || {})[a] && (day == null || dayOf(a) == null || +dayOf(a) === +day)) ? 1 : n; }
+  return 1;
 };
 
 const __use = useLabAttempt;
@@ -59,13 +68,14 @@ useLabAttempt = window.useLabAttempt = async function(dayId, actionId){
     try{ const rec = await sharedGet("trainee:" + state.traineeId); if(rec) await applyLabAttemptReset(rec); }catch(e){}
   }
   const g = grant();
-  if(!g || (g.used || {})[actionId]){
+  if(!g || (g.used || {})[actionId] || (Array.isArray(g.only) && !g.only.includes(actionId))){
     toast("One try only: you've already submitted this exercise, and its result is final (Pass or Fail). If something went wrong, ask your trainer to reset your attempts.");
     return false;
   }
-  await save({at: g.at, used: Object.assign({}, g.used, {[actionId]: true}), last: {actionId, t: Date.now()}});
-  const ok = await __use.apply(this, arguments);
-  if(!ok) await save({at: g.at, used: Object.assign({}, g.used)});
+  await save(Object.assign({}, g, {used: Object.assign({}, g.used, {[actionId]: true}), last: {actionId, t: Date.now()}}));
+  let ok; taking = true;   // (the retry granted is being taken: useLabAttempt's own check lets it through)
+  try{ ok = await __use.apply(this, arguments); }finally{ taking = false; }
+  if(!ok) await save(Object.assign({}, g, {used: Object.assign({}, g.used)}));
   return ok;
 };
 // a submission refunded moments later (blocked input, AI error) gives the retry back too
@@ -76,7 +86,7 @@ if(typeof refundLastLabAttempt === "function"){
     const r = __refund.apply(this, arguments);
     if(la && la.wasRepeat && g && g.last && g.last.actionId === la.actionId && Date.now() - g.last.t < 15000){
       const used = Object.assign({}, g.used); delete used[la.actionId];
-      save({at: g.at, used});
+      save(Object.assign({}, g, {used}));
     }
     return r;
   };
