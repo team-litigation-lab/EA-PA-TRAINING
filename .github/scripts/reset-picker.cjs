@@ -17,7 +17,10 @@ const BASE = process.argv[2] || 'http://localhost:8787/';
     // the trainee: signs in and has submitted three activities
     await page.goto(BASE); await signIn(page, 'Rita', 'Reset', 'B120126');
     const id = await page.evaluate(async () => {
+      if (window.eapaLostGrade) await eapaLostGrade.ready;   // (its on-load pass, before the activities are set)
       state.completedLabActions = { submitCalendar: true, checkSoa: true, liveSim3: true };
+      // (graded, as a real submission is: js/eapa-lost-grade.js gives back a calendar try with no graded run)
+      state.workLog = [{ kind: 'lab', label: "Calendar Conflict Resolver — the attorney's week", score: 80 }]; await storeSet('work-log', state.workLog);
       await storeSet('completed-lab-actions', state.completedLabActions); await syncToLedger();
       return state.traineeId;
     });

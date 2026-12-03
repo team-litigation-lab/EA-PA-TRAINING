@@ -361,7 +361,7 @@ td.lsc-none{text-align:center;font-style:italic;}
 .lsc-pt-k.lsc-v-ok b{color:#137333;} .lsc-pt-k.lsc-v-mid b{color:#B06000;} .lsc-pt-k.lsc-v-bad b{color:#C5221F;}
 .lsc-pt-f{font-weight:600;font-size:15.5px;} .lsc-pt-f .lsc-dayline{margin:0 0 6px;} .lsc-pt-f .lsc-remark{margin:4px 0 8px;}
 .lsc-pt-all td{border-bottom:3px solid #1E2340 !important;}
-.lsc-parts{width:100%;border-collapse:collapse;font:14.5px/1.4 'Inter',Arial,sans-serif;}
+.lsc-parts{width:100%;border-collapse:collapse;font:700 14.5px/1.4 'Inter',Arial,sans-serif;color:#1E2340;}
 .lsc-parts th{background:#E8ECF6;color:#1E2340;font:800 14px 'Inter',sans-serif;text-align:left;padding:6px 8px;border:1px solid #AEB6C6;}
 .lsc-parts td{border:1px solid #AEB6C6;padding:6px 8px;vertical-align:top;}
 .lsc-parts-n{width:30%;} .lsc-parts-n small{display:block;font:700 13px/1.3 'Inter',sans-serif;color:#5F6368;} .lsc-parts-v{width:90px;text-align:center;white-space:nowrap;}
@@ -374,8 +374,8 @@ td.lsc-none{text-align:center;font-style:italic;}
 /* the results table (Foundational's "Why this score"): the full width under its day, the four notes side by side */
 .lsc-day-why > td{padding:4px 10px 12px !important;background:#FBFCFE;}
 .lsc-why-sw{overflow-x:auto;} .lsc-why-t{min-width:960px;table-layout:fixed;}
-.lsc-why-t th[scope=row]{text-align:left;background:#fff;font-weight:600;} .lsc-why-t thead th:nth-child(1){width:17%;} .lsc-why-t thead th:nth-child(2){width:80px;}
-.lsc-why-t ul{margin:0;padding-left:18px;} .lsc-why-t li{margin:2px 0;} .lsc-why-t i{color:#5F6368;}
+.lsc-why-t th[scope=row]{text-align:left;background:#fff;font-weight:800;} .lsc-why-t thead th:nth-child(1){width:17%;} .lsc-why-t thead th:nth-child(2){width:80px;}
+.lsc-why-t ul{margin:0;padding-left:18px;} .lsc-why-t li{margin:2px 0;} .lsc-why-t i{color:#4A4F5C;font-weight:700;}
 .lsc-w-great{background:#F3FAF5;} .lsc-w-wrong{background:#FDF5F4;} .lsc-w-better{background:#FFFAF0;}
 .lsc-fb-row-t > td{background:#fff;padding:2px 8px 8px !important;}
 .lsc-fb-row-t .lsc-fb:not(.lsc-fb-read){flex-direction:row;flex-wrap:wrap;align-items:center;margin:4px 0;padding:6px 10px;} .lsc-fb-row-t .lsc-fb:not(.lsc-fb-read) textarea{flex:1 1 380px;min-height:40px;height:40px;} .lsc-fb-row-t .lsc-fb-row{flex:0 0 auto;}
