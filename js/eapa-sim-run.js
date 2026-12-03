@@ -13,7 +13,10 @@
    Scoring per event: the call (60), the written reply's key points (30), answered inside the window (10).
    The run is logged to the work log as the day's Practice Lab (strengths, gaps, next steps) and counts
    toward the lab's best score, so both scorecards (admin and trainee) show it.
-   Entry: a "▶ Live Simulation" banner on each Practice Lab page (and EAPASim.open(day) from anywhere).
+   Entry: the Live Simulation is the last activity of each day's Practice Lab ("Live Simulation" in eapaDeckLab.ACTIVITIES),
+   routed like every other activity: its slide in the deck (▶ Start opens the lab on it), its tab in the lab, ← Back to the
+   day. ▶ Start the shift uses the activity's one try (useLabAttempt, action "liveSim<day>"); leaving mid-shift grades
+   what was handled, and the grade counts toward the Knowledge Check gate like any activity's.
    ============================================================ */
 (function(){
 "use strict";
@@ -44,12 +47,25 @@ function open(day){
   draw();
 }
 function close(force){
-  if(!force && S && S.phase === "run" && !confirm("Leave the simulation? This shift won't be scored.")) return;
+  // the shift is the activity's one try: leaving mid-shift grades what was handled (the rest scores 0)
+  if(!force && S && S.phase === "run"){ if(confirm("Leave the simulation? Your shift is graded now: anything not handled scores 0.")) finish(); return; }
   clearInterval(S && S.tick); S = null;
   const host = document.getElementById("simRun"); if(host) host.remove();
   document.body.classList.remove("sim-open");
+  // back on the lab: redraw it so the Live Simulation activity shows its grade
+  try{ if(state.view === "tool" && typeof render === "function") render(); }catch(e){}
 }
-function start(){
+const ACTION = day => "liveSim" + day;
+const LABEL = "Live Simulation";
+const pastRun = day => (state.workLog || []).some(e => e && e.dayId === day && /Live Simulation/.test(e.label || ""));
+async function start(){
+  if(!S || S.phase !== "brief") return;
+  if(state.traineeId && !state.isAdmin && typeof useLabAttempt === "function"){
+    // a shift run before the simulation was a lab activity counts as its try
+    if(pastRun(S.day) && !(state.completedLabActions || {})[ACTION(S.day)]){ state.completedLabActions = Object.assign({}, state.completedLabActions, {[ACTION(S.day)]: true}); }
+    if(!(await useLabAttempt(S.day, ACTION(S.day)))) return;
+    if(typeof state.lastLabAttempt === "object") state.lastLabAttempt = null;   // a started shift is never refunded
+  }
   S.phase = "run"; S.t0 = Date.now(); S.offset = 0;
   S.tick = setInterval(step, 1000); step();
 }
@@ -152,6 +168,7 @@ function briefHtml(){
       </div>
       <div class="sim-brief-acts"><button type="button" class="btn btn-ghost" onclick="EAPASim.close(true)">Not now</button>
         <button type="button" class="btn btn-primary sim-go" onclick="EAPASim.start()">▶ Start the shift</button></div>
+      <p class="sim-hint">One try: once you start, the shift is graded, and leaving early grades what you've handled.</p>
     </div></div></div>`;
 }
 function feedItem(e, i){
@@ -253,58 +270,46 @@ function debriefHtml(){
           <dt>Why</dt><dd>${E(e.why)}</dd>
           ${r.pts.length ? `<dt>Your reply covered</dt><dd>${r.pts.map(p => `<span class="sim-kp ${p.ok ? "y" : "n"}">${p.ok ? "✓" : "✗"} ${E(p.label)}</span>`).join(" ")}</dd>` : ""}
           <dt>What you could have done better</dt><dd>${r.call < 1 ? `The best call: ${E(e.options.slice().sort((x, y) => y[1] - x[1])[0][0])}. ` : ""}${E(e.better)}</dd></dl></div>`; }).join("")}</div>
-      <div class="sim-brief-acts"><button type="button" class="btn btn-ghost" onclick="EAPASim.close(true)">Back to the lab</button>
-        <button type="button" class="btn btn-primary" onclick="EAPASim.open(${S.day})">↻ Run the shift again</button></div>
+      <div class="sim-brief-acts"><button type="button" class="btn btn-primary" onclick="EAPASim.close(true)">← Back to the lab</button></div>
       <p class="sim-hint">${state.traineeId && !state.isAdmin ? "Saved to your 🏅 Scorecard as this day's Practice Lab." : "Trainer preview: this run isn't saved."}</p></div></div>`;
 }
 
-/* ---------- the way in: a banner on each Practice Lab page ---------- */
-function banner(){
-  if(typeof state === "undefined" || state.view !== "tool") return;
-  const day = dayOfTool(state.toolId); if(!day || !scenarios()[day] || document.getElementById("simLaunch")) return;
-  const body = document.getElementById("toolBody"); if(!body || !body.parentNode) return;
-  const sc = scenarios()[day];
-  const b = document.createElement("div"); b.id = "simLaunch"; b.className = "sim-launch";
-  b.innerHTML = `<div class="sim-launch-ic">▶</div><div class="sim-launch-t"><p class="sim-k">Day ${day} Live Simulation</p><b>${E(sc.title)}</b>
-      <span>${sc.events.length} live events (${[...new Set(sc.events.map(e => (CH[e.ch] || CH.email)[1]))].join(", ")}) arrive while you work, each on a timer, with a debrief at the end.</span></div>
-    <button type="button" class="btn btn-primary" onclick="EAPASim.open(${day})">▶ Start the simulation</button>`;
-  body.parentNode.insertBefore(b, body);
+/* ---------- the way in: the last activity of the day's Practice Lab ---------- */
+function partHtml(day){
+  const sc = scenarios()[day], id = toolOfDay(day);
+  const best = (((state.practiceProgress || {})[id] || {}).parts || {})[LABEL];
+  const graded = typeof best === "number";
+  return `<div class="card sim-slide"><div class="sim-slide-ic">▶</div><div class="sim-slide-t">
+      <p class="sim-k">Day ${day} Live Simulation</p><h3>${E(sc.title)}</h3><p>${E(sc.setting)}</p>
+      <p class="sim-slide-how">${sc.events.length} live events (${[...new Set(sc.events.map(e => (CH[e.ch] || CH.email)[1]))].join(", ")}) arrive while you work, each on a timer, with a debrief at the end. One try: once the shift starts it is graded.</p>
+      <div class="sim-slide-state ${graded ? "ok" : ""}">${graded ? `✓ Graded · ${best}%` : "Not run yet"}</div>
+      <button type="button" class="btn btn-navy" id="simLaunch" onclick="EAPASim.open(${day})">▶ ${graded ? "Open the simulation" : "Start the simulation"}</button></div></div>`;
 }
-/* ---------- and a slide of its own in the day's deck, after the day's Practice Lab activities ---------- */
-if(typeof buildDaySlides === "function" && !buildDaySlides.__sim){
-  const __build = buildDaySlides;
-  buildDaySlides = window.buildDaySlides = function(d){
-    const slides = __build.apply(this, arguments);
-    if(!d || !scenarios()[d.id] || slides.some(s => s && s.type === "liveSim")) return slides;
-    // after the Practice Lab (js/eapa-deck-lab.js turns that slide into one per activity, this one stays after them)
-    let at = -1; slides.forEach((s, i) => { if(s && s.type === "practiceLab") at = i; });
-    if(at < 0) return slides;
-    slides.splice(at + 1, 0, {type: "liveSim", day: d.id});
-    return slides;
-  };
-  buildDaySlides.__sim = true;
-}
-if(typeof renderDaySlideContent === "function"){
-  const __content = renderDaySlideContent;
-  renderDaySlideContent = window.renderDaySlideContent = function(d, slide){
-    if(!slide || slide.type !== "liveSim") return __content.apply(this, arguments);
-    const sc = scenarios()[d.id]; if(!sc) return "";
-    const last = (state.workLog || []).filter(e => e && /Live Simulation/.test(e.label || "") && e.dayId === d.id).pop();
-    return `<div class="topic-separator">DAY ${d.id} &middot; PRACTICE LAB &middot; LIVE SIMULATION</div>
-      <div class="card sim-slide"><div class="sim-slide-ic">▶</div><div class="sim-slide-t">
-        <h3>${E(sc.title)}</h3><p>${E(sc.setting)}</p>
-        <p class="sim-slide-how">${sc.events.length} live events (${[...new Set(sc.events.map(e => (CH[e.ch] || CH.email)[1]))].join(", ")}) arrive while you work, each on a timer, with a debrief at the end.</p>
-        <div class="sim-slide-state ${last ? "ok" : ""}">${last ? `✓ Last run ${last.score}%` : "Not run yet"}</div>
-        <button type="button" class="btn btn-navy" onclick="EAPASim.open(${d.id})">▶ ${last ? "Run it again" : "Start the simulation"}</button></div></div>`;
+if(typeof renderToolWizard === "function"){
+  const __wiz = renderToolWizard;
+  renderToolWizard = window.renderToolWizard = function(dayId, parts){
+    const day = state.view === "tool" ? dayOfTool(state.toolId) : null;   // (Day 7's lab passes no day)
+    if(day && (dayId == null || day === dayId) && scenarios()[day] && Array.isArray(parts) && !parts.some(p => p && p.label === LABEL))
+      parts = parts.concat([{label: LABEL, html: partHtml(day)}]);
+    return __wiz.call(this, dayId, parts);
   };
 }
-if(typeof daySlideTitle === "function"){
-  const __title = daySlideTitle;
-  daySlideTitle = window.daySlideTitle = function(d, slide){ return slide && slide.type === "liveSim" ? "Practice Lab · Live Simulation" : __title.apply(this, arguments); };
+// a shift run before the simulation was a lab activity: its score is the activity's grade
+let filled = false;
+async function backfill(){
+  if(filled || !state.traineeId || state.isAdmin || !Array.isArray(state.workLog) || !state.workLog.length || !state.practiceProgress) return;
+  filled = true; let changed = false;
+  state.workLog.forEach(e => {
+    if(!e || !/Live Simulation/.test(e.label || "") || typeof e.score !== "number") return;
+    const id = e.toolId || toolOfDay(e.dayId); if(!id) return;
+    const cur = state.practiceProgress[id] || (state.practiceProgress[id] = {runs: 0, bestScore: 0, history: []});
+    cur.parts = cur.parts || {};
+    if(!(typeof cur.parts[LABEL] === "number" && cur.parts[LABEL] >= e.score)){ cur.parts[LABEL] = Math.round(e.score); changed = true; }
+  });
+  if(changed && typeof storeSet === "function") try{ await storeSet("practice-progress", state.practiceProgress); }catch(e){}
 }
-
 const __after = window.afterRender;
-window.afterRender = function(){ const r = __after ? __after.apply(this, arguments) : undefined; try{ banner(); setTimeout(banner, 0); }catch(e){} return r; };
+window.afterRender = function(){ const r = __after ? __after.apply(this, arguments) : undefined; try{ backfill(); }catch(e){} return r; };
 document.addEventListener("keydown", e => { if(e.key === "Escape" && S && S.phase !== "run") close(true); });
 
 window.EAPASim = {open, close, start, pick, answer, answerCall, keep, nextNow, endNow};

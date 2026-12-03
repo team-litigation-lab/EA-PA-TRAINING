@@ -26,10 +26,12 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
         await signIn(page, 'Nia', 'Seed', OLD);
         // 5. the trainee's own page first, while signed in as one: the standard 🏅 My Scorecard, with Weekly Progress and the Ranking under it
         await page.evaluate(() => { state.progress = Object.assign({}, state.progress, { 1: { done: true, score: 88, history: [{ score: 88 }] } }); LSHScorecard.reloadMine(); goto('scorecard'); });
-        await page.waitForFunction(() => /88%/.test((document.querySelector('.lsc-mine #lsc-scores') || {}).innerText || ''), null, { timeout: 15000 })
+        // (a day's score counts every activity of the day, one not done as 0, on the 1–5 scale: EAPAScore.dayTotal / five)
+        await page.waitForFunction(() => { const want = EAPAScore.five(EAPAScore.dayTotal({ d: DAYS[0], kc: 88, qcRight: 0, tools: relatedTools(1).map(() => ({ best: null })) })).toFixed(1);
+            return ((document.querySelector('.lsc-mine #lsc-scores') || {}).innerText || '').includes(want); }, null, { timeout: 15000 })
             .catch(async () => fail(`🏅 My Scorecard isn't the standard page with the trainee's own Day 1 score: ${(await page.evaluate(() => (document.querySelector('main') || document.body).innerText.slice(0, 300)))}`));
         const mine = await page.evaluate(() => ({ pass: (document.querySelector('.lsc-passline') || {}).innerText || '', weeks: !!document.querySelector('.sc-page .sc-sec h3') && /Weekly Progress/.test(document.querySelector('.sc-page').innerText), top: !!document.querySelector('.topbar button[onclick*="scorecard"], nav button[onclick*="scorecard"], button[onclick="goto(\'scorecard\')"]') }));
-        if (!/70%/.test(mine.pass)) fail(`🏅 My Scorecard should state EA PA's 70% pass mark: "${mine.pass}"`);
+        if (!/3\.5/.test(mine.pass)) fail(`🏅 My Scorecard should state EA PA's pass mark (3.5 on the 1–5 scale): "${mine.pass}"`);
         if (!mine.weeks) fail('🏅 My Scorecard lost 📊 Weekly Progress under the standard page');
         if (!mine.top) fail('the top bar has no 🏅 Scorecard button for the trainee');
 
@@ -66,12 +68,13 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
         await page.evaluate(() => LSHScorecard.reload());
         await page.evaluate(() => LSHScorecard.batch(''));
         const d1Of = () => page.evaluate(() => { const sec = document.querySelector('.lsc-admin #lsc-scores'); if (!sec) return null;
-            const hs = [...sec.querySelectorAll('thead th')].map(t => t.textContent.trim()), i = hs.indexOf('Day 1 %');
+            const hs = [...sec.querySelectorAll('thead th')].map(t => t.textContent.trim()), i = hs.indexOf('Day 1 (1–5)');
             const tr = [...sec.querySelectorAll('tbody tr')].find(x => /Hal Late/.test(x.cells[0].textContent)); return tr && i >= 0 ? tr.cells[i].innerText.trim() : null; });
-        for (let i = 0; i < 20 && !/90%/.test((await d1Of()) || ''); i++) await page.waitForTimeout(300);
+        const want90 = await page.evaluate(() => EAPAScore.five(EAPAScore.dayTotal({ d: DAYS[0], kc: 90, qcRight: 0, tools: relatedTools(1).map(() => ({ best: null })) })).toFixed(1));
+        for (let i = 0; i < 20 && ((await d1Of()) || '') !== want90; i++) await page.waitForTimeout(300);
         const d1 = await d1Of();
         if (d1 == null) fail("Hal Late's row should be in 🏅 Scores once they registered");
-        else if (!/90%/.test(d1)) fail(`Hal Late's passed Knowledge Check should reach their Day 1 cell without a ↻ Refresh: "${d1}"`);
+        else if (d1 !== want90) fail(`(${want90} expected) ` + `Hal Late's passed Knowledge Check should reach their Day 1 cell without a ↻ Refresh: "${d1}"`);
 
         // 4. a listed key with no record (KV's list lags behind a delete) and an unreadable record: a new trainee is still taken in
         await page.evaluate(async () => {

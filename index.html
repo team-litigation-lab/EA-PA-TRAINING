@@ -8878,14 +8878,19 @@ const GRADE_TIER_COLOR = {
   "Requires Remediation": "var(--danger)",
   "Not Yet — Keep Building": "var(--danger)"
 };
-async function runRubricEvaluation(exerciseLabel, exerciseContext, submissionText, criteriaNotes){
-  const quality = assessSubmissionQuality(submissionText);
+// opts.built: the submission is a summary the lab built from the trainee's choices (the calendar), not their own prose, so
+// the writing check doesn't apply. opts.assessment: an assessment, so the feedback names what was wrong, never the answer.
+async function runRubricEvaluation(exerciseLabel, exerciseContext, submissionText, criteriaNotes, opts){
+  opts = opts || {};
+  const quality = opts.built ? {ok:true} : assessSubmissionQuality(submissionText);
   if(!quality.ok){
     refundLastLabAttempt();
     const err = new Error(quality.msg); err.invalidInput = true; throw err;
   }
   state.lastLabAttempt = null;
-  criteriaNotes = (criteriaNotes||"") + " FEEDBACK STYLE: frame every gap as 'not yet' or 'not this way — here is the better way', never as a flat 'no' or a verdict on the person; each blindspot must point to a concrete next step.";
+  criteriaNotes = (criteriaNotes||"") + (opts.assessment
+    ? " FEEDBACK STYLE — THIS IS AN ASSESSMENT, NOT PRACTICE: each blindspot names one thing the trainee did incorrectly (the event or item, and what about their decision was wrong), in neutral words. Never give the correct decision, the right person, the right time or how to fix it, and never list a miss they could look up (no answer key). growthSuggestions must be an empty array."
+    : " FEEDBACK STYLE: frame every gap as 'not yet' or 'not this way — here is the better way', never as a flat 'no' or a verdict on the person; each blindspot must point to a concrete next step.");
   const prompt = `You are an automated competency evaluator grading a trainee Executive Assistant's submission for a legal-industry EA training program. Grade rigorously and realistically — a submission that is merely present or generic should score low; do not award high marks simply because something was submitted. Vary scores genuinely based on submission quality; do not default to the same score every time.
 
 EXERCISE: ${exerciseLabel}
@@ -9424,7 +9429,7 @@ function renderCalendarBody(body){
             <li><b>Open an event</b> → <b>✓ Keep</b>, <b>⇢ Delegate</b> (say who) or <b>✕ Take off</b> his calendar — with one line on <i>why</i></li>
             <li><b>Drag</b> to move it, <b>⇄ Move</b> for an exact slot</li>
             <li><b>+ Create</b> what's missing — prep, travel, a debrief buffer</li>
-            <li><b>Check My Plan</b> grades your decisions and reasoning, not how empty the week looks</li>
+            <li><b>Check My Plan</b> is an <b>assessment</b>: one try, graded on your decisions and reasoning (not how empty the week looks). You're told what you did incorrectly, not the answers</li>
           </ul>
         </div>
       </div>
@@ -10060,7 +10065,7 @@ function calPlanSummary(){
   const say = kind => decided.filter(e=>e.d.kind===kind).map(e=>
     `- ${e.t} (${e.day} ${fmtHr12(e.s)}–${fmtHr12(e.e)}, ${e.p} priority, ${e.type})` +
     (kind==="delegate" ? ` delegated to ${e.d.to}.` : kind==="remove" ? ` taken off his calendar: ${e.d.to}.` : ` kept on his calendar.`) +
-    (e.d.why ? ` Trainee's reason: "${e.d.why}"` : " Trainee gave no reason."));
+    (e.d.why ? (looksLikeWriting(e.d.why) ? ` Trainee's reason: "${e.d.why}"` : " Trainee's reason was random characters, not a reason (count it as no reason given).") : " Trainee gave no reason."));
   const keeps = say("keep"), dels = say("delegate"), offs = say("remove");
   const undecided = events.filter(e=>!e.d);
   const overlaps = calFindConflicts(events.filter(e=>!e.d || e.d.kind==="keep")).map(([i,j])=>{
@@ -10091,11 +10096,16 @@ async function submitCalendar(){
       "Calendar Conflict Resolver — the attorney's week",
       `The trainee EA was handed one week of Elias Thorne's calendar exactly as it arrived — overlapping commitments, internal check-ins, vendor calls, court and client work all on it — with nothing flagged, counted or outlined. Finding the collisions and deciding what belongs on a managing attorney's calendar was the whole exercise.\n\nThe attorney's day runs 8:30am–5:30pm Eastern. Work he must personally be in: court appearances, hearings, depositions and their prep, filing deadlines, client consultations and client emergencies, co-counsel strategy on live matters, board and executive commitments. Work a competent firm can take off him: routine internal check-ins and standups, vendor and billing calls, mail and filing review, compliance and ledger reviews, status updates that only need an outcome reported. He has a paralegal, a receptionist, co-counsel, another attorney, billing/bookkeeping, and the trainee EA.\n\nTHE WEEK AND THE TRAINEE'S DECISIONS:\n${plan.text}`,
       plan.text,
-      `Grade the JUDGMENT, not how empty the week looks. Did they protect what the attorney must personally attend — court, depositions, filing deadlines, client consultations and emergencies — and leave those on his calendar? Did they catch the double-bookings (the "DOUBLE-BOOKINGS STILL ON HIS CALENDAR" list is what is still overlapping after their work: each one left is a real miss, and nothing was marked for them) and fix them by moving the LOWER-priority side rather than the higher? Did they delegate the right kind of work — routine internal, vendor, billing, administrative — and to a plausible person (a paralegal, not the receptionist, for substantive case work; never a client consultation or a court appearance to anyone)? Is anything taken off his calendar that a managing attorney genuinely owed his client or the court — that is a serious accuracy failure. Are the written reasons specific to the event and to this firm, or generic filler? This week also holds collisions that are NOT simple double-bookings, and nothing flagged them: prep or a final review scheduled AFTER the deposition, board call or filing deadline it is meant to serve; in-person commitments across town with no travel time between them or before a 9am start (each location carries its travel time in the event); a court-set hearing time and a clerk's window that cannot move at all, whatever else is booked against them; one person — the paralegal — needed in two rooms at once; a family commitment the dossier says Elias does not miss, which is protected time rather than something to delegate away; the same trust ledger reviewed three times in one week, which a sharp EA consolidates; two client calls booked into one slot by two different people, which needs one of them re-booked and the double-booker told; and days with no break at all. Credit the trainee for each of these they caught and sorted out, and name the ones they walked past — especially anything left running after a hard deadline or a court time. Credit any proactive block they ADDED (prep, debrief buffer, travel time, a lunch hold) where the week implies it is needed, and note events they left undecided. A trainee who delegated or deleted most of the week to clear it should score low on judgment however tidy the result.`
+      `This is a graded assessment of the trainee's own calendar decisions: the submission is the week as they left it, so grade it as it stands. Grade the JUDGMENT, not how empty the week looks. Did they protect what the attorney must personally attend — court, depositions, filing deadlines, client consultations and emergencies — and leave those on his calendar? Did they catch the double-bookings (the "DOUBLE-BOOKINGS STILL ON HIS CALENDAR" list is what is still overlapping after their work: each one left is a real miss, and nothing was marked for them) and fix them by moving the LOWER-priority side rather than the higher? Did they delegate the right kind of work — routine internal, vendor, billing, administrative — and to a plausible person (a paralegal, not the receptionist, for substantive case work; never a client consultation or a court appearance to anyone)? Is anything taken off his calendar that a managing attorney genuinely owed his client or the court — that is a serious accuracy failure. Are the written reasons specific to the event and to this firm, or generic filler? This week also holds collisions that are NOT simple double-bookings, and nothing flagged them: prep or a final review scheduled AFTER the deposition, board call or filing deadline it is meant to serve; in-person commitments across town with no travel time between them or before a 9am start (each location carries its travel time in the event); a court-set hearing time and a clerk's window that cannot move at all, whatever else is booked against them; one person — the paralegal — needed in two rooms at once; a family commitment the dossier says Elias does not miss, which is protected time rather than something to delegate away; the same trust ledger reviewed three times in one week, which a sharp EA consolidates; two client calls booked into one slot by two different people, which needs one of them re-booked and the double-booker told; and days with no break at all. Credit the trainee for each of these they caught and sorted out, and name the ones they walked past — especially anything left running after a hard deadline or a court time. Credit any proactive block they ADDED (prep, debrief buffer, travel time, a lunch hold) where the week implies it is needed, and note events they left undecided. A trainee who delegated or deleted most of the week to clear it should score low on judgment however tidy the result.`,
+      {built: true, assessment: true}
     );
+    // an assessment: the trainee is told what they did incorrectly, not what the right plan was
+    report.growthSuggestions = [];
     toolState.calReport = plan;
     toolState.calPlanReport = report;
-    resultEl.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Evaluation Report — The Week You Built</b>` + renderEvaluationReport(report, 3)
+    resultEl.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Assessment Result — The Week You Built</b>`
+      + `<p style="font-size:12.8px;color:var(--ink-soft);margin:0 0 10px;">This is an assessment: below is what you did well and what you did incorrectly. The correct plan isn't shown.</p>`
+      + renderEvaluationReport(report, 3).replace("<b>Not this way — what to change</b>", "<b>What you did incorrectly</b>")
       + `<button class="btn btn-navy btn-sm" style="margin-top:12px;" onclick="downloadCalendarPdf()">⬇ Download My Work</button>`;
     await bumpPracticeProgress("calendar", report.totalScore);
     if(report.totalScore>=85) burstConfetti();
@@ -18222,13 +18232,13 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/graded-calls.js?v=1"></script>
 <script src="/js/checkin.js?v=1"></script>
 <script src="/js/sim-results.js?v=1"></script>
-<script src="/js/eapa-scorecard.js?v=6"></script>
+<script src="/js/eapa-scorecard.js?v=7"></script>
 <!-- 📋 Compliance and Platform Utilization Monitoring in View Detail, before the trainee's 🏅 Scorecard: lesson decks, Knowledge Checks, Practice Lab, last opened, last on the platform, 📝 Send Feedback -->
 <script src="/js/eapa-compliance-monitor.js?v=2"></script>
-<script src="/js/eapa-cm-scorecard.js?v=15"></script>
+<script src="/js/eapa-cm-scorecard.js?v=16"></script>
 <!-- 🏅 The standard LSH Scorecard (the same file in every linear course): every approved trainee, by batch, read by itself; EA PA's grading plugged in -->
-<script src="/js/lsh-scorecard.js?v=1"></script>
-<script src="/js/eapa-scorecard-setup.js?v=1"></script>
+<script src="/js/lsh-scorecard.js?v=2"></script>
+<script src="/js/eapa-scorecard-setup.js?v=2"></script>
 <script src="/js/eapa-admin-shell.js?v=13"></script>
 <script src="/js/eapa-attempt-reset.js?v=2"></script>
 <!-- 🧭 Blueprints: the Trainer blueprint (blueprint-content.js) and the Trainee blueprint (Orientation, /blueprint.pdf) rebuilt after every deploy -->
@@ -18249,14 +18259,14 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <!-- 🖥 Practice Lab activities in realistic app windows (docs, mail, tasks, ledger, admin console, portal, dashboards, AI assistant, CRM, forms, reviews, social) -->
 <script src="/js/eapa-lab-apps.js?v=11"></script>
 <script src="/js/eapa-sim-scenarios.js?v=2"></script>
-<script src="/js/eapa-sim-run.js?v=4"></script>
+<script src="/js/eapa-sim-run.js?v=5"></script>
 <!-- 🎬 Each day's narrated Video Presentation (▶ Video on the day card; build/video/README.md) -->
 <script src="/js/eapa-day-videos.js?v=2"></script>
 <script src="/js/eapa-day-video.js?v=3"></script>
 <!-- 🛠 The day's Practice Lab inside its deck (a slide per activity, ▶ Start opens it there), and a day that completes itself: Knowledge Check passed + Practice Lab done, no ✓ Finish Training -->
 <!-- ✉️ The ACT email habit: every day's Practice Lab from Day 2 opens with an ACT email to Elias -->
 <script src="/js/eapa-act-habit.js?v=1"></script>
-<script src="/js/eapa-deck-lab.js?v=9"></script>
+<script src="/js/eapa-deck-lab.js?v=10"></script>
 <!-- ✍️ The Knowledge Check, the Standard way: 20 questions, bigger and clearer, its buttons in one footer bar -->
 <script src="/js/eapa-kc-standard.js?v=3"></script>
 <!-- 🗺 The day's roadmap: ⌂ Roadmap opens the day's agenda, each section a way into the deck -->

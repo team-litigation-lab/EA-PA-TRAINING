@@ -32,6 +32,8 @@
      list: prefix => keys,  getMany: keys => values (null where nothing; a failed 100-key request: null for each),
      me: () => ({rec, extra}) or a Promise of it (the signed-in trainee's own records), for 🏅 My Scorecard
      redraw: () => …                              redraws the page (the course's render())
+     (optional) show: v => "4.5", unit: "1–5", passText: "3.5 / 5"   how a 0–100 score is shown, its column label and the
+                                                  pass mark as shown (default: a percentage, "%" and "<pass>%")
    })
    ============================================================ */
 (function(){
@@ -39,7 +41,10 @@
 if(typeof window === "undefined" || window.LSHScorecard) return;
 const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
 const fin = v => typeof v === "number" && isFinite(v);
-const pct = v => fin(v) ? Math.max(0, Math.min(100, Math.round(v))) + "%" : "—";
+const pct = v => !fin(v) ? "—" : C && C.show ? C.show(v) : Math.max(0, Math.min(100, Math.round(v))) + "%";
+const csvN = v => C && C.show ? C.show(v) : Math.round(v);
+const unit = () => (C && C.unit) || "%";
+const passTxt = () => (C && C.passText) || (((C && C.pass) || 80) + "%");
 let C = null;   // the course's setup
 
 /* ---------- 🏷 the Batch ID: B + MMDDYY, whatever was typed (the same rule as every LSH platform's canonicalBatch) ---------- */
@@ -116,13 +121,13 @@ const shown = () => (S.rows || []).filter(r => !S.batch || r.batch === S.batch)
   .sort((a, b) => (fin(b.c.overall) - fin(a.c.overall)) || ((b.c.overall || 0) - (a.c.overall || 0)) || a.name.localeCompare(b.name));
 function scoresHtml(rows, mine){
   const D = days();
-  const head = `<tr><th class="lsc-name">Trainee</th>${mine ? "" : "<th>Batch</th>"}${D.map(d => `<th title="${E(d.title || "")}">Day ${E(d.n)} %</th>`).join("")}<th>Overall %</th><th>Result</th></tr>`;
+  const head = `<tr><th class="lsc-name">Trainee</th>${mine ? "" : "<th>Batch</th>"}${D.map(d => `<th title="${E(d.title || "")}">Day ${E(d.n)} ${E(unit())}</th>`).join("")}<th>Overall ${E(unit())}</th><th>Result</th></tr>`;
   const body = rows.map(r => `<tr${mine ? "" : ` tabindex="0" onclick="LSHScorecard.pick('${E(r.id)}')" onkeydown="if(event.key==='Enter')LSHScorecard.pick('${E(r.id)}')"`} class="${r.id === S.pick ? "on" : ""}">
     <td class="lsc-name">${E(r.name)}</td>${mine ? "" : `<td>${E(r.batch)}</td>`}
     ${D.map(d => { const x = dayOf(r, d.n); return `<td class="lsc-n lsc-t-${tierOf(x.score)}" title="${E((x.result || "Not started") + (x.remark ? " · " + x.remark : ""))}">${pct(x.score)}</td>`; }).join("")}
     <td class="lsc-n lsc-t-${tierOf(r.c.overall)}"><b>${pct(r.c.overall)}</b></td><td>${resPill(r.c.result)}</td></tr>`).join("");
   return `<section class="lsc-sec" id="lsc-scores"><h3>🏅 Scores <span>${rows.length} trainee${rows.length === 1 ? "" : "s"}</span></h3>
-    ${mine ? "" : `<p class="lsc-note">Click a trainee for their card. Hover a day for its result and what's left. ${C.pass || 80}% passes.</p>`}
+    ${mine ? "" : `<p class="lsc-note">Click a trainee for their card. Hover a day for its result and what's left. ${E(passTxt())} passes.</p>`}
     <div class="lsc-wrap"><table class="lsc-t"><thead>${head}</thead><tbody>${body || `<tr><td colspan="${D.length + 4}" class="lsc-none">No approved trainee in this batch yet.</td></tr>`}</tbody></table></div></section>`;
 }
 const list = (k, xs) => (xs || []).length ? `<div class="lsc-why-${k}"><b>${{why: "🧾 Why this score", great: "⭐ Done well", wrong: "❌ What was wrong", better: "💡 To do better"}[k]}</b><ul>${xs.map(x => `<li>${E(x)}</li>`).join("")}</ul></div>` : "";
@@ -130,7 +135,7 @@ function cardHtml(r){
   const D = days();
   return `<section class="lsc-sec lsc-card" id="lsc-card-${E(r.id)}"><h3>👤 ${E(r.name)} <span>${E(r.batch)}</span></h3>
     <div class="lsc-sum"><div><small>Overall</small><b class="lsc-t-${tierOf(r.c.overall)}">${pct(r.c.overall)}</b></div><div><small>Result</small>${resPill(r.c.result)}</div>
-      <div><small>Days passed</small><b>${r.c.days.filter(d => d.result === "Passed").length} / ${D.length}</b></div><div><small>Pass mark</small><b>${C.pass || 80}%</b></div></div>
+      <div><small>Days passed</small><b>${r.c.days.filter(d => d.result === "Passed").length} / ${D.length}</b></div><div><small>Pass mark</small><b>${E(passTxt())}</b></div></div>
     ${D.map(d => { const x = dayOf(r, d.n), ps = x.pieces || [];
       return `<details class="lsc-day"${x.score != null || ps.some(p => p.score != null) ? " open" : ""}><summary><span class="lsc-dn">Day ${E(d.n)}</span><span class="lsc-dt">${E(d.title || "")}</span>
         <b class="lsc-n lsc-t-${tierOf(x.score)}">${pct(x.score)}</b>${resPill(x.result || "Not started")}</summary>
@@ -172,17 +177,17 @@ function mineHtml(){
   const r = M.row;
   return `<div class="lsc-page lsc-mine">${hero("My Scorecard", `${E(r.name)}${r.batch ? ` · Batch <b>${E(r.batch)}</b>` : ""}`, `<button type="button" onclick="window.print()">🖨 Print</button>`,
     `<span>Overall ${pct(r.c.overall)}</span><span>${E(r.c.result || "Not started")}</span>`)}
-    <p class="lsc-passline">✅ <b>${C.pass || 80}%</b> passes, a day and the course. Your Overall: <b>${pct(r.c.overall)}</b>.</p>
+    <p class="lsc-passline">✅ <b>${E(passTxt())}</b> passes, a day and the course. Your Overall: <b>${pct(r.c.overall)}</b>.</p>
     ${scoresHtml([r], true)}${cardHtml(r)}</div>`;
 }
 
 /* ---------- ⬇ Download: 🏅 Scores, then each graded piece ---------- */
 function csv(){
   const D = days(), rows = shown(), q = v => { const t = String(v == null ? "" : v); return `"${(/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`; };
-  const lines = [["Trainee", "Batch"].concat(D.map(d => `Day ${d.n} %`), ["Overall %", "Result"]).map(q).join(",")];
-  rows.forEach(r => lines.push([r.name, r.batch].concat(D.map(d => { const x = dayOf(r, d.n); return fin(x.score) ? Math.round(x.score) : ""; }), [fin(r.c.overall) ? Math.round(r.c.overall) : "", r.c.result || ""]).map(q).join(",")));
+  const lines = [["Trainee", "Batch"].concat(D.map(d => `Day ${d.n} ${unit()}`), [`Overall ${unit()}`, "Result"]).map(q).join(",")];
+  rows.forEach(r => lines.push([r.name, r.batch].concat(D.map(d => { const x = dayOf(r, d.n); return fin(x.score) ? csvN(x.score) : ""; }), [fin(r.c.overall) ? csvN(r.c.overall) : "", r.c.result || ""]).map(q).join(",")));
   lines.push("", ["Trainee", "Batch", "Day", "Graded piece", "Score", "Day result"].map(q).join(","));
-  rows.forEach(r => r.c.days.forEach(d => (d.pieces || []).forEach(p => lines.push([r.name, r.batch, d.n, p.name, fin(p.score) ? Math.round(p.score) : "", d.result || ""].map(q).join(",")))));
+  rows.forEach(r => r.c.days.forEach(d => (d.pieces || []).forEach(p => lines.push([r.name, r.batch, d.n, p.name, fin(p.score) ? csvN(p.score) : "", d.result || ""].map(q).join(",")))));
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv"}));
   a.download = `Scorecards${S.batch ? " - " + S.batch : ""}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }

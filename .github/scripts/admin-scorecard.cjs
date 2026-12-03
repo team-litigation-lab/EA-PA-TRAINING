@@ -32,9 +32,13 @@ const failures = []; const fail = (m) => failures.push(m);
     await page.waitForSelector('.eash-page .lsc-admin', { timeout: 20000 });
     const subs = await page.$$eval('.eash-sub-b', b => b.map(x => x.innerText.trim()));
     if (subs.join('|') !== '🏅 Scorecards|🏆 Rankings & Progress Report|👥 Trainees & Actions|💬 Trainee Feedback') fail(`the Scorecard's sub-tabs: ${subs}`);
-    await page.waitForFunction(() => /Ana Cruz/.test((document.querySelector('#lsc-scores tbody') || {}).innerText || '') && /76%/.test(document.querySelector('#lsc-scores tbody').innerText), null, { timeout: 20000 });
+    // Ana's Day 1: every activity of the day, one not done as 0 (KC 90, the Client Dossier run 62, Day 1's own lab and Quick Checks not done), on the 1–5 scale
+    const anaD1 = await page.evaluate(() => EAPAScore.five(EAPAScore.dayTotal({ d: DAYS[0], kc: 90, qcRight: 0, tools: relatedTools(1).map(() => ({ best: null })).concat([{ best: 62 }]) })).toFixed(1));
+    await page.waitForFunction(w => /Ana Cruz/.test((document.querySelector('#lsc-scores tbody') || {}).innerText || '') && document.querySelector('#lsc-scores tbody').innerText.includes(w), anaD1, { timeout: 20000 });
+    const tot = await page.evaluate(() => [EAPAScore.dayTotal({ d: { quickChecks: [{}, {}] }, kc: 90, qcRight: 1, tools: [{ best: 80 }, { best: null }] }), EAPAScore.five(70), EAPAScore.five(0)]);
+    if (tot[0] !== (90 + 50 + 80 + 0) / 4 || tot[1] !== 3.5 || tot[2] !== 1) fail(`the day total / 1–5 scale: ${JSON.stringify(tot)}`);
     const head = await page.$$eval('#lsc-scores thead th', t => t.map(x => x.innerText.trim()).filter(Boolean));
-    if (head.slice(0, 3).join('|') !== 'Trainee|Batch|Day 1 %' || head.length !== 2 + 10 + 2 || head.slice(-2).join('|') !== 'Overall %|Result') fail(`the scores table's columns: ${head}`);
+    if (head.slice(0, 3).join('|') !== 'Trainee|Batch|Day 1 (1–5)' || head.length !== 2 + 10 + 2 || head.slice(-2).join('|') !== 'Overall (1–5)|Result') fail(`the scores table's columns: ${head}`);
     const hero = await page.$eval('.lsc-admin .lsc-hero', h => h.innerText);
     for (const t of ['EA / PA Training', 'Scorecards', 'Download', 'Refresh']) if (!hero.toLowerCase().includes(t.toLowerCase())) fail(`the Scorecard's hero has no "${t}"`);
     // the Trainee picker in the hero: picking a name opens their card even though the dropdown keeps focus
@@ -46,9 +50,9 @@ const failures = []; const fail = (m) => failures.push(m);
     const cardTxt = await page.$eval('.lsc-admin .lsc-card', c => c.innerText);
     for (const t of ['Ana Cruz', 'Overall', 'Days passed', 'Knowledge Check', 'Client Dossier', 'Missed the travel rule', 'Clear headings', 'Check the Client Profile first', 'What was wrong', 'To do better', 'Missed: What goes in a BLUF?'])
       if (!cardTxt.toLowerCase().includes(t.toLowerCase())) fail(`the trainee's card has no "${t}"`);
-    // EA PA's grading, unchanged: Day 1 = the average of the Knowledge Check (90) and the Client Dossier lab (62) = 76%, passed
+    // Day 1's score counts every activity of the day (a day is Passed when its Knowledge Check is)
     const d1 = await page.$eval('.lsc-admin .lsc-card details.lsc-day', d => d.querySelector('summary').innerText);
-    if (!/76%/.test(d1) || !/Passed/.test(d1)) fail(`Ana's Day 1 should be 76% (Knowledge Check 90% and Client Dossier 62%) and Passed: ${d1}`);
+    if (!d1.includes(anaD1) || !/Passed/.test(d1)) fail(`Ana's Day 1 should be ${anaD1} / 5 and Passed: ${d1}`);
     await page.evaluate(() => EAPAShell.sub('people'));
     await page.waitForFunction(() => document.querySelectorAll('.audit-table tbody tr').length >= 2, null, { timeout: 20000 });
     const pills = await page.$$eval('.eash-pill', b => b.map(x => x.innerText.trim()));

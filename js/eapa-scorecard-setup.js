@@ -9,15 +9,16 @@
                in it even when no one in the batch has started yet (a 100-key read that comes back all empty is taken
                for a failed read by the standard, and the rows shown would stay)
      compute   EA PA's own grading, unchanged (js/eapa-cm-scorecard.js EAPACM.sheet / scoreRows, on EAPAScore.dayRow):
-                 a day's score  = the average of its Knowledge Check, Practice Lab (the best run of each lab), Quick
-                                  Checks and random task, whichever have a score;
+                 a day's score  = every activity of the day together: its Knowledge Check, Quick Checks, each Practice
+                                  Lab (the best run) and the random task once it has come up; one not done counts
+                                  as 0 (EAPAScore.dayTotal). Shown on a 1–5 scale (percentage ÷ 20, never below 1);
                  a day's result = Passed when its Knowledge Check is passed; Needs work when the Knowledge Check is
                                   below 70%; In progress once anything is done; else Not started;
                  a day's remark = the trainer's feedback for the day (the trainee sees it once sent), else the note
                                   written from the day's scores (EAPAScore.autoRemark);
                  its pieces     = one per part of the day's score, with why it scored that, what went well, what was
                                   wrong and what to do better (a Live Roleplay is graded but not counted);
-                 Overall        = the average of the days scored so far; Passed when every day is passed and the
+                 Overall        = the average of the days started so far; Passed when every day is passed and the
                                   Overall is 70% or more, Passing at 70% or more, else Needs work.
      pages     the trainer's: Admin → 🏅 Scorecard → 🏅 Scorecards (js/eapa-admin-shell.js);
                the trainee's: 🏅 Scorecard in the top bar (js/eapa-scorecard.js renderScorecardPage)
@@ -72,6 +73,10 @@ function me(){
 LSHScorecard.setup({
   course: "EA / PA Training",
   pass: PASS,
+  // every score on a 1–5 scale (EAPAScore.five: percentage ÷ 20, never below 1), the 70% pass mark is 3.5
+  show: v => (window.EAPAScore && EAPAScore.five ? EAPAScore.five(v) : Math.max(1, Math.min(5, v / 20))).toFixed(1),
+  unit: "(1–5)",
+  passText: "3.5 / 5",
   days: () => DAYS.map(d => ({n: d.id, title: d.title})),
   keys: id => ["progress:" + id, "feedback:" + id, "trainee:" + id],
   compute,

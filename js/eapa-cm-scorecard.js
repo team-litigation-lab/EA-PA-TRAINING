@@ -4,8 +4,8 @@
    page (Admin → 🏅 Scorecard → 🏅 Scorecards) and the trainee's own 🏅 My Scorecard. The pages are the standard's; this
    file only works out the scores, the same as before:
      • sheet(rec, {data, fb}): each day's Knowledge Check, Quick Checks, Practice Lab (the best graded run of each lab, from
-       the saved bests and the work log), random task and slides reached, the day's score (their average), the Overall
-       (the average of the days scored) and the days passed (a day is passed when its Knowledge Check is passed);
+       the saved bests and the work log), random task and slides reached, the day's score (every activity of the day
+       together, one not done counting as 0: EAPAScore.dayTotal), the Overall (the average of the days started) and the days passed (a day is passed when its Knowledge Check is passed);
      • scoreRows(day): one graded piece per part of the day's score (Knowledge Check, Quick Checks, each Practice Lab, the
        random task, any Live Roleplay, graded but not counted): its score, why, what was done great, what was wrong and
        what could have been done better, from the grader's notes on the run that got the score.
@@ -52,9 +52,11 @@ function sheet(rec, own){
       t.runs = Math.max(t.runs || 0, work.filter(x => x.kind === "lab" && (x.toolId || x.label) === key).length);
     });
     const practice = avg(tools.map(t => t.best));
-    const parts = [r.kc, r.qc, practice, r.task].filter(num);
-    return Object.assign({}, r, {d, n, seen, work, quiz, tools, practice, pp: src.pp, average: parts.length ? avg(parts) : null,
-      active: r.active || seen > 0 || work.length > 0});
+    // the day's score counts every activity of the day, one not done as 0 (EAPAScore.dayTotal), once the day is started
+    const active = r.active || seen > 0 || work.length > 0;
+    const total = window.EAPAScore && EAPAScore.dayTotal ? EAPAScore.dayTotal(Object.assign({}, r, {d, tools}))
+      : avg([r.kc, r.qc, practice, r.task].filter(num));
+    return Object.assign({}, r, {d, n, seen, work, quiz, tools, practice, pp: src.pp, average: active ? total : null, active});
   });
   const scored = days.filter(r => num(r.average));
   const overall = scored.length ? Math.round(avg(scored.map(r => r.average))) : null;
@@ -72,7 +74,8 @@ const SUBS = {accuracy: "Accuracy", presence: "Executive presence", risk: "Risk 
   bluf: "BLUF", composure: "Composure", act: "ACT protocol"};
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const level = v => v >= 85 ? "Proficient" : v >= PASS ? "Developing" : "Requires Remediation";
-const passLine = v => v >= PASS ? `${PASS}% passes: this passes.` : `Below the ${PASS}% pass mark.`;
+const F = v => (window.EAPAScore && EAPAScore.five ? EAPAScore.five(v) : Math.max(1, Math.min(5, v / 20))).toFixed(1);
+const passLine = v => v >= PASS ? `${F(v)} / 5 (${Math.round(v)}%): 3.5 passes, so this passes.` : `${F(v)} / 5 (${Math.round(v)}%): below the 3.5 pass mark.`;
 function subsLine(e){
   const xs = Object.entries((e && e.subs) || {}).filter(([k, v]) => SUBS[k] && num(v)).map(([k, v]) => `${SUBS[k]} ${v}%`);
   return xs.length ? `By area: ${xs.join(" · ")}.` : "";
@@ -95,8 +98,8 @@ function scoreRows(r){
         : hasN && q.correct ? [`${q.correct} of ${q.total} questions right.`] : [],
       wrong: missed.length ? missed.map(m => `Missed: ${m}`) : r.kc < 100 ? [`${100 - r.kc}% of the questions answered wrong (which ones wasn't recorded for this attempt).`] : [],
       better: r.kc >= 100 ? [] : [`Re-read ${D}'s slides on ${missed.length ? "the questions missed" : "the points missed"}, then retake the Knowledge Check${r.kc >= PASS ? " to lift the score" : ""}.`]});
-  } else rows.push({name: "Knowledge Check", sub: "not taken yet", score: null, why: ["Not taken yet, so it isn't in the day's score."], great: [], wrong: [],
-    better: [`Finish ${D}'s slides, then take its Knowledge Check (${PASS}% passes).`]});
+  } else rows.push({name: "Knowledge Check", sub: "not taken yet", score: null, why: ["Not taken yet: it counts as 0 in the day's score."], great: [], wrong: [],
+    better: [`Finish ${D}'s slides, then take its Knowledge Check (3.5 / 70% passes).`]});
   // Quick Checks
   if(r.qcTotal){
     const bad = r.qcTotal - r.qcRight;
@@ -110,7 +113,7 @@ function scoreRows(r){
   r.tools.forEach(t => {
     const id = t.t && t.t.id, name = toolName(t.t);
     const runs = r.work.filter(e => e.kind === "lab" && num(e.score) && (e.toolId === id || (!e.toolId && e.label === (t.t && t.t.title))));
-    if(!num(t.best)){ rows.push({name, sub: "Practice Lab · not run yet", score: null, why: ["Not run yet, so it isn't in the day's score."], great: [], wrong: [],
+    if(!num(t.best)){ rows.push({name, sub: "Practice Lab · not run yet", score: null, why: ["Not run yet: it counts as 0 in the day's score."], great: [], wrong: [],
       better: [`Open ${name} in the Practice Lab and complete every part.`]}); return; }
     const e = runFor(runs, t.best), noted = e && ((e.strengths || []).length || (e.gaps || []).length || (e.growth || []).length);
     const scores = runs.map(x => x.score + "%");
