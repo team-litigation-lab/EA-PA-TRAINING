@@ -2,9 +2,9 @@
 window.EAPA_DAY_VIDEOS = {
  "1": {
   "title": "Day 1 — The Legal EA/PA Role, Communication & Managing Up",
-  "src": "/videos/day1-narrated.mp4?v=tp38lm",
-  "captions": "/videos/day1-narrated.vtt?v=tp38lm",
-  "duration": 2607,
+  "src": "/videos/day1-narrated.mp4?v=tpw5kw",
+  "captions": "/videos/day1-narrated.vtt?v=tpw5kw",
+  "duration": 2667,
   "chapters": [
    {
     "slide": 1,
@@ -59,205 +59,225 @@ window.EAPA_DAY_VIDEOS = {
    {
     "slide": 11,
     "title": "The Life of a Legal Matter",
-    "t": 488.9
+    "t": 490
    },
    {
     "slide": 12,
     "title": "Legal Terms You'll Hear Every Day",
-    "t": 563.9
+    "t": 565.1
    },
    {
     "slide": 13,
     "title": "Client Intake & Conflict Checks",
-    "t": 644.1
+    "t": 645.3
    },
    {
     "slide": 14,
     "title": "Communication & Gatekeeping",
-    "t": 716.3
+    "t": 717.5
    },
    {
     "slide": 15,
     "title": "Basic Communication Principles for Legal EAs",
-    "t": 728
+    "t": 729.1
    },
    {
     "slide": 16,
     "title": "Quick Check",
-    "t": 783.8
+    "t": 786
    },
    {
     "slide": 17,
     "title": "Gatekeeping Is Not 'No'",
-    "t": 816.1
+    "t": 818.4
    },
    {
     "slide": 18,
     "title": "The Filtering Matrix",
-    "t": 880.5
+    "t": 882.8
    },
    {
     "slide": 19,
     "title": "Scripts That Redirect Without Alienating",
-    "t": 947.4
+    "t": 949.7
    },
    {
     "slide": 20,
-    "title": "Phone & Voicemail Etiquette",
-    "t": 1009.5
+    "title": "Practice Lab · Gatekeeping Practice",
+    "t": 1012.9
    },
    {
     "slide": 21,
-    "title": "Executive Presence in Action",
-    "t": 1074.2
+    "title": "Phone & Voicemail Etiquette",
+    "t": 1028.3
    },
    {
     "slide": 22,
-    "title": "Quick Check",
-    "t": 1142
+    "title": "Executive Presence in Action",
+    "t": 1093.1
    },
    {
     "slide": 23,
-    "title": "Virtual Meetings & Transcription Accuracy",
-    "t": 1175.1
+    "title": "Quick Check",
+    "t": 1160.9
    },
    {
     "slide": 24,
-    "title": "Confidentiality & Boundaries",
-    "t": 1239.8
+    "title": "Virtual Meetings & Transcription Accuracy",
+    "t": 1194
    },
    {
     "slide": 25,
-    "title": "Professional Standards & Confidentiality",
-    "t": 1251.1
+    "title": "Confidentiality & Boundaries",
+    "t": 1258.6
    },
    {
     "slide": 26,
-    "title": "Boundaries & Authorization Protocols",
-    "t": 1311.5
+    "title": "Professional Standards & Confidentiality",
+    "t": 1270
    },
    {
     "slide": 27,
-    "title": "What an Assistant Can and Can't Do (Unauthorized Practice of Law)",
-    "t": 1391
+    "title": "Boundaries & Authorization Protocols",
+    "t": 1330.4
    },
    {
     "slide": 28,
-    "title": "NDAs & Non-Disclosure Discipline",
-    "t": 1468.6
+    "title": "What an Assistant Can and Can't Do (Unauthorized Practice of Law)",
+    "t": 1409.9
    },
    {
     "slide": 29,
-    "title": "Command Hierarchy & Liaison",
-    "t": 1541.3
+    "title": "NDAs & Non-Disclosure Discipline",
+    "t": 1486.4
    },
    {
     "slide": 30,
-    "title": "Command Hierarchy",
-    "t": 1554.1
+    "title": "Command Hierarchy & Liaison",
+    "t": 1560.2
    },
    {
     "slide": 31,
-    "title": "Command Hierarchy Across Different Tracks",
-    "t": 1601.2
+    "title": "Command Hierarchy",
+    "t": 1573
    },
    {
     "slide": 32,
-    "title": "Serving as Liaison & Point of Contact",
-    "t": 1673.1
+    "title": "Command Hierarchy Across Different Tracks",
+    "t": 1620.1
    },
    {
     "slide": 33,
-    "title": "The Liaison Skill in Practice",
-    "t": 1744
+    "title": "Serving as Liaison & Point of Contact",
+    "t": 1692
    },
    {
     "slide": 34,
-    "title": "Managing Up Basics",
-    "t": 1808.5
+    "title": "The Liaison Skill in Practice",
+    "t": 1762.9
    },
    {
     "slide": 35,
-    "title": "Bulletproof Basics",
-    "t": 1819.1
+    "title": "Managing Up Basics",
+    "t": 1827.4
    },
    {
     "slide": 36,
-    "title": "The Three C's of Managing Up",
-    "t": 1884.1
+    "title": "Bulletproof Basics",
+    "t": 1838
    },
    {
     "slide": 37,
-    "title": "Credibility Is Earned, Not Claimed",
-    "t": 1958.4
+    "title": "The Three C's of Managing Up",
+    "t": 1904.2
    },
    {
     "slide": 38,
-    "title": "Quick Check",
-    "t": 2012.8
+    "title": "Credibility Is Earned, Not Claimed",
+    "t": 1978.4
    },
    {
     "slide": 39,
-    "title": "Client Profiling & the Dossier",
-    "t": 2043.3
+    "title": "Quick Check",
+    "t": 2032.9
    },
    {
     "slide": 40,
-    "title": "Client Profiling",
-    "t": 2055.7
+    "title": "Client Profiling & the Dossier",
+    "t": 2063.3
    },
    {
     "slide": 41,
-    "title": "Creating a Comprehensive Client Dossier",
-    "t": 2107.8
+    "title": "Client Profiling",
+    "t": 2075.8
    },
    {
     "slide": 42,
-    "title": "Dossier Excerpt — Elias Thorne",
-    "t": 2167.9
+    "title": "Creating a Comprehensive Client Dossier",
+    "t": 2127.9
    },
    {
     "slide": 43,
-    "title": "Setting Up Client Trackers",
-    "t": 2232.5
+    "title": "Dossier Excerpt — Elias Thorne",
+    "t": 2188
    },
    {
     "slide": 44,
-    "title": "Why One Client, All Ten Days",
-    "t": 2294
+    "title": "Practice Lab · Client Dossier",
+    "t": 2252.5
    },
    {
     "slide": 45,
-    "title": "Written Communication Frameworks",
-    "t": 2366.8
+    "title": "Setting Up Client Trackers",
+    "t": 2265.2
    },
    {
     "slide": 46,
-    "title": "The ACT Email Framework",
-    "t": 2378.5
+    "title": "Practice Lab · Preference Trackers",
+    "t": 2326.7
    },
    {
     "slide": 47,
-    "title": "BLUF: Bottom Line Up Front",
-    "t": 2444
+    "title": "Why One Client, All Ten Days",
+    "t": 2337.9
    },
    {
     "slide": 48,
-    "title": "BLUF in Practice: Emails, Updates & Voice Notes",
-    "t": 2522.7
+    "title": "Written Communication Frameworks",
+    "t": 2410.7
    },
    {
     "slide": 49,
-    "title": "Practice Lab",
-    "t": 2589
+    "title": "The ACT Email Framework",
+    "t": 2422.4
+   },
+   {
+    "slide": 50,
+    "title": "Practice Lab · ACT Email",
+    "t": 2488
+   },
+   {
+    "slide": 51,
+    "title": "BLUF: Bottom Line Up Front",
+    "t": 2505.6
+   },
+   {
+    "slide": 52,
+    "title": "BLUF in Practice: Emails, Updates & Voice Notes",
+    "t": 2584.3
+   },
+   {
+    "slide": 53,
+    "title": "Practice Lab · Live Simulation",
+    "t": 2650.6
    }
   ]
  },
  "2": {
   "title": "Day 2 — Force Multiplier, Leveraging AI & Email Management",
-  "src": "/videos/day2-narrated.mp4?v=tp3jod",
-  "captions": "/videos/day2-narrated.vtt?v=tp3jod",
-  "duration": 2141,
+  "src": "/videos/day2-narrated.mp4?v=tpw64v",
+  "captions": "/videos/day2-narrated.vtt?v=tpw64v",
+  "duration": 2209,
   "chapters": [
    {
     "slide": 1,
@@ -266,218 +286,243 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Executive Exposure & Board Communication",
+    "title": "Practice Lab · ACT Email",
     "t": 38.4
    },
    {
     "slide": 3,
-    "title": "Managing Constant Executive Exposure",
-    "t": 51.6
+    "title": "Executive Exposure & Board Communication",
+    "t": 56.3
    },
    {
     "slide": 4,
-    "title": "Stakeholder & Board Update Communications",
-    "t": 125
+    "title": "Managing Constant Executive Exposure",
+    "t": 69.5
    },
    {
     "slide": 5,
-    "title": "Investor Briefing Preparation",
-    "t": 185.5
+    "title": "Stakeholder & Board Update Communications",
+    "t": 142.9
    },
    {
     "slide": 6,
-    "title": "The Force Multiplier Mindset",
-    "t": 238.2
+    "title": "Investor Briefing Preparation",
+    "t": 203.4
    },
    {
     "slide": 7,
-    "title": "From Helper to Force Multiplier",
-    "t": 251
+    "title": "The Force Multiplier Mindset",
+    "t": 256.1
    },
    {
     "slide": 8,
-    "title": "The Helper Identity vs. the Force Multiplier Identity",
-    "t": 317.2
+    "title": "From Helper to Force Multiplier",
+    "t": 268.9
    },
    {
     "slide": 9,
-    "title": "Why the Force Multiplier Evolution Is Non-Negotiable",
-    "t": 365.7
+    "title": "The Helper Identity vs. the Force Multiplier Identity",
+    "t": 335.1
    },
    {
     "slide": 10,
-    "title": "Force Multiplier in the Wild",
-    "t": 420.1
+    "title": "Why the Force Multiplier Evolution Is Non-Negotiable",
+    "t": 383.6
    },
    {
     "slide": 11,
-    "title": "What Force Multiplier Autonomy Is — and Isn't",
-    "t": 472.1
+    "title": "Force Multiplier in the Wild",
+    "t": 438
    },
    {
     "slide": 12,
-    "title": "Measuring the Force Multiplier Transformation",
-    "t": 518.7
+    "title": "Practice Lab · Anticipate the Real Need",
+    "t": 490
    },
    {
     "slide": 13,
-    "title": "Cognitive Load & Systems",
-    "t": 565.2
+    "title": "What Force Multiplier Autonomy Is — and Isn't",
+    "t": 502.3
    },
    {
     "slide": 14,
-    "title": "Reducing Cognitive Load for Executives",
-    "t": 579.8
+    "title": "Measuring the Force Multiplier Transformation",
+    "t": 549
    },
    {
     "slide": 15,
-    "title": "\"If It Happens Twice, It Deserves a System\"",
-    "t": 633.5
+    "title": "Cognitive Load & Systems",
+    "t": 595.5
    },
    {
     "slide": 16,
-    "title": "Operational Excellence & Institutional Accountability",
-    "t": 677.2
+    "title": "Reducing Cognitive Load for Executives",
+    "t": 610
    },
    {
     "slide": 17,
-    "title": "File Naming, Folders & Version Control",
-    "t": 719.7
+    "title": "\"If It Happens Twice, It Deserves a System\"",
+    "t": 663.8
    },
    {
     "slide": 18,
-    "title": "The Legal EA Force Multiplier",
-    "t": 794.7
+    "title": "Operational Excellence & Institutional Accountability",
+    "t": 707.5
    },
    {
     "slide": 19,
-    "title": "Authority & Boundary Management — EA vs. Legal EA",
-    "t": 808.7
+    "title": "File Naming, Folders & Version Control",
+    "t": 749.9
    },
    {
     "slide": 20,
-    "title": "Proactive Risk Mitigation & Strategic Support — EA vs. Legal EA",
-    "t": 866
+    "title": "The Legal EA Force Multiplier",
+    "t": 824.9
    },
    {
     "slide": 21,
-    "title": "The Legal VA's Force Multiplier Evolution",
-    "t": 933.9
+    "title": "Authority & Boundary Management — EA vs. Legal EA",
+    "t": 838.9
    },
    {
     "slide": 22,
-    "title": "Cognitive Relief for Attorneys",
-    "t": 992.4
+    "title": "Proactive Risk Mitigation & Strategic Support — EA vs. Legal EA",
+    "t": 896.3
    },
    {
     "slide": 23,
-    "title": "Strategic Filtration for Legal Work",
-    "t": 1034.9
+    "title": "The Legal VA's Force Multiplier Evolution",
+    "t": 964.1
    },
    {
     "slide": 24,
-    "title": "Operational Architecture for Legal Work",
-    "t": 1091.7
+    "title": "Cognitive Relief for Attorneys",
+    "t": 1022.7
    },
    {
     "slide": 25,
-    "title": "Decision Compression",
-    "t": 1141
+    "title": "Strategic Filtration for Legal Work",
+    "t": 1065.2
    },
    {
     "slide": 26,
-    "title": "Risk Buffering for Legal Work",
-    "t": 1194.3
+    "title": "Operational Architecture for Legal Work",
+    "t": 1121.9
    },
    {
     "slide": 27,
-    "title": "Leveraging AI with Precision",
-    "t": 1236.8
+    "title": "Decision Compression",
+    "t": 1171.2
    },
    {
     "slide": 28,
-    "title": "Before You Begin: AI Use in the Legal Industry",
-    "t": 1251.4
+    "title": "Risk Buffering for Legal Work",
+    "t": 1224.5
    },
    {
     "slide": 29,
-    "title": "The Digital Edge",
-    "t": 1326.1
+    "title": "Practice Lab · The Full Scenario",
+    "t": 1267.1
    },
    {
     "slide": 30,
-    "title": "What Is a Large Language Model?",
-    "t": 1390.3
+    "title": "Leveraging AI with Precision",
+    "t": 1279.5
    },
    {
     "slide": 31,
-    "title": "Quick Check",
-    "t": 1461.4
+    "title": "Before You Begin: AI Use in the Legal Industry",
+    "t": 1294
    },
    {
     "slide": 32,
-    "title": "Core AI Terms an EA/PA Needs",
-    "t": 1482.4
+    "title": "The Digital Edge",
+    "t": 1368.8
    },
    {
     "slide": 33,
-    "title": "Quick Check",
-    "t": 1543.1
+    "title": "What Is a Large Language Model?",
+    "t": 1434.1
    },
    {
     "slide": 34,
-    "title": "Your AI Toolkit — Three Modes, Different Jobs",
-    "t": 1580.4
+    "title": "Quick Check",
+    "t": 1505.2
    },
    {
     "slide": 35,
-    "title": "Claude, ChatGPT, and Gemini — Practical Differences",
-    "t": 1652.6
+    "title": "Core AI Terms an EA/PA Needs",
+    "t": 1526.2
    },
    {
     "slide": 36,
-    "title": "Email Management",
-    "t": 1732.9
+    "title": "Quick Check",
+    "t": 1586.9
    },
    {
     "slide": 37,
-    "title": "Email Is a Control System, Not Cleanup",
-    "t": 1744.8
+    "title": "Your AI Toolkit — Three Modes, Different Jobs",
+    "t": 1624.2
    },
    {
     "slide": 38,
-    "title": "What High-Performing Inbox Triage Looks Like",
-    "t": 1808.5
+    "title": "Claude, ChatGPT, and Gemini — Practical Differences",
+    "t": 1696.4
    },
    {
     "slide": 39,
-    "title": "The Daily Routine",
-    "t": 1877.5
+    "title": "Practice Lab · Prompt Engineering",
+    "t": 1776.7
    },
    {
     "slide": 40,
-    "title": "The Morning Briefing, In Practice",
-    "t": 1923.2
+    "title": "Email Management",
+    "t": 1790.8
    },
    {
     "slide": 41,
-    "title": "Quick Check",
-    "t": 1973.6
+    "title": "Email Is a Control System, Not Cleanup",
+    "t": 1802.8
    },
    {
     "slide": 42,
-    "title": "The Priority Matrix",
-    "t": 2005
+    "title": "What High-Performing Inbox Triage Looks Like",
+    "t": 1866.5
    },
    {
     "slide": 43,
-    "title": "Quick Check",
-    "t": 2092.2
+    "title": "Practice Lab · Inbox Triage",
+    "t": 1935.5
    },
    {
     "slide": 44,
-    "title": "Practice Lab",
-    "t": 2119.6
+    "title": "The Daily Routine",
+    "t": 1952.3
+   },
+   {
+    "slide": 45,
+    "title": "The Morning Briefing, In Practice",
+    "t": 1997.9
+   },
+   {
+    "slide": 46,
+    "title": "Quick Check",
+    "t": 2048.4
+   },
+   {
+    "slide": 47,
+    "title": "The Priority Matrix",
+    "t": 2079.8
+   },
+   {
+    "slide": 48,
+    "title": "Quick Check",
+    "t": 2165.8
+   },
+   {
+    "slide": 49,
+    "title": "Practice Lab · Live Simulation",
+    "t": 2193.2
    }
   ]
  },
@@ -786,9 +831,9 @@ window.EAPA_DAY_VIDEOS = {
  },
  "4": {
   "title": "Day 4 — Data, Research, Sales & Outreach",
-  "src": "/videos/day4-narrated.mp4?v=tp3a6s",
-  "captions": "/videos/day4-narrated.vtt?v=tp3a6s",
-  "duration": 1921,
+  "src": "/videos/day4-narrated.mp4?v=tpw6mq",
+  "captions": "/videos/day4-narrated.vtt?v=tpw6mq",
+  "duration": 2010,
   "chapters": [
    {
     "slide": 1,
@@ -797,203 +842,238 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Data Entry & Spreadsheets",
+    "title": "Practice Lab · ACT Email",
     "t": 32.5
    },
    {
     "slide": 3,
-    "title": "Data Entry That Holds Up",
-    "t": 44.8
+    "title": "Data Entry & Spreadsheets",
+    "t": 50.4
    },
    {
     "slide": 4,
-    "title": "Spreadsheet Essentials: Sort, Filter, Lookups & Pivot Tables",
-    "t": 100.2
+    "title": "Data Entry That Holds Up",
+    "t": 62.7
    },
    {
     "slide": 5,
-    "title": "Research",
-    "t": 169.4
+    "title": "Spreadsheet Essentials: Sort, Filter, Lookups & Pivot Tables",
+    "t": 118.1
    },
    {
     "slide": 6,
-    "title": "Research as a Core EA Skill",
-    "t": 179.7
+    "title": "Research",
+    "t": 187.3
    },
    {
     "slide": 7,
-    "title": "Research Method & the Real Failure Mode",
-    "t": 244.6
+    "title": "Research as a Core EA Skill",
+    "t": 197.5
    },
    {
     "slide": 8,
-    "title": "Contact Lists, CRM & Data Hygiene",
-    "t": 293.6
+    "title": "Research Method & the Real Failure Mode",
+    "t": 262.4
    },
    {
     "slide": 9,
-    "title": "Creating and Maintaining a Comprehensive Contact List",
-    "t": 309.6
+    "title": "Contact Lists, CRM & Data Hygiene",
+    "t": 311.5
    },
    {
     "slide": 10,
-    "title": "Contact List Failure Modes & Upkeep",
-    "t": 359.5
+    "title": "Creating and Maintaining a Comprehensive Contact List",
+    "t": 327.5
    },
    {
     "slide": 11,
-    "title": "Master Contact List Discipline",
-    "t": 408.4
+    "title": "Contact List Failure Modes & Upkeep",
+    "t": 377.4
    },
    {
     "slide": 12,
-    "title": "Client Relationship Management",
-    "t": 463
+    "title": "Master Contact List Discipline",
+    "t": 426.3
    },
    {
     "slide": 13,
-    "title": "CRM Software Fundamentals",
-    "t": 519.2
+    "title": "Client Relationship Management",
+    "t": 480.9
    },
    {
     "slide": 14,
-    "title": "Data Hygiene & Deduplication",
-    "t": 564
+    "title": "CRM Software Fundamentals",
+    "t": 537.1
    },
    {
     "slide": 15,
-    "title": "Sales & Lead Generation",
-    "t": 601.8
+    "title": "Data Hygiene & Deduplication",
+    "t": 581.9
    },
    {
     "slide": 16,
-    "title": "Sales Mindset",
-    "t": 612.6
+    "title": "Sales & Lead Generation",
+    "t": 619.7
    },
    {
     "slide": 17,
-    "title": "Cold Calling, Appointment Setting & Lead Generation",
-    "t": 663.4
+    "title": "Sales Mindset",
+    "t": 630.5
    },
    {
     "slide": 18,
-    "title": "How to Generate Leads for Business",
-    "t": 711.9
+    "title": "Cold Calling, Appointment Setting & Lead Generation",
+    "t": 680.1
    },
    {
     "slide": 19,
-    "title": "Lead Generation & Data Sourcing",
-    "t": 751.4
+    "title": "Practice Lab · Prospect Call Log",
+    "t": 728.6
    },
    {
     "slide": 20,
-    "title": "Manual Lead Generation Methods",
-    "t": 793.9
+    "title": "How to Generate Leads for Business",
+    "t": 740.6
    },
    {
     "slide": 21,
-    "title": "Automated Lead Generation Tools & Workflows",
-    "t": 871.6
+    "title": "Lead Generation & Data Sourcing",
+    "t": 781.3
    },
    {
     "slide": 22,
-    "title": "Verifying a Working Lead",
-    "t": 940.5
+    "title": "Manual Lead Generation Methods",
+    "t": 823.8
    },
    {
     "slide": 23,
-    "title": "Quick Check",
-    "t": 1016.3
+    "title": "Automated Lead Generation Tools & Workflows",
+    "t": 901.5
    },
    {
     "slide": 24,
-    "title": "Lead Quality, Qualifying & Tracking",
-    "t": 1057.8
+    "title": "Verifying a Working Lead",
+    "t": 969.2
    },
    {
     "slide": 25,
-    "title": "Appointment Setting (BANT/MEDDPICC)",
-    "t": 1106.6
+    "title": "Quick Check",
+    "t": 1045
    },
    {
     "slide": 26,
-    "title": "Cold Outbound Execution",
-    "t": 1160.2
+    "title": "Practice Lab · Lead Generation Practice",
+    "t": 1086.6
    },
    {
     "slide": 27,
-    "title": "Handling Sales Objections Beyond the Script",
-    "t": 1203.9
+    "title": "Lead Quality, Qualifying & Tracking",
+    "t": 1096.9
    },
    {
     "slide": 28,
-    "title": "Pipeline Reporting & Forecasting Basics",
-    "t": 1247.5
+    "title": "Appointment Setting (BANT/MEDDPICC)",
+    "t": 1145.6
    },
    {
     "slide": 29,
-    "title": "Email Outreach & Marketing",
-    "t": 1293.3
+    "title": "Cold Outbound Execution",
+    "t": 1199.3
    },
    {
     "slide": 30,
-    "title": "Email Marketing vs. Cold Outreach",
-    "t": 1306.7
+    "title": "Handling Sales Objections Beyond the Script",
+    "t": 1243
    },
    {
     "slide": 31,
-    "title": "Outreach Compliance Basics",
-    "t": 1364.8
+    "title": "Practice Lab · Live Intake Call Simulator",
+    "t": 1286.5
    },
    {
     "slide": 32,
-    "title": "Building & Segmenting an Email List",
-    "t": 1403.5
+    "title": "Pipeline Reporting & Forecasting Basics",
+    "t": 1297.8
    },
    {
     "slide": 33,
-    "title": "Writing Outreach Emails That Get Replies",
-    "t": 1457.7
+    "title": "Email Outreach & Marketing",
+    "t": 1343.6
    },
    {
     "slide": 34,
-    "title": "Email Outreach Sequencing & Follow-Up Cadence",
-    "t": 1513.4
+    "title": "Email Marketing vs. Cold Outreach",
+    "t": 1357
    },
    {
     "slide": 35,
-    "title": "Email Deliverability Basics",
-    "t": 1552.7
+    "title": "Outreach Compliance Basics",
+    "t": 1415.1
    },
    {
     "slide": 36,
-    "title": "Email Metrics & A/B Testing",
-    "t": 1607.3
+    "title": "Building & Segmenting an Email List",
+    "t": 1453.8
    },
    {
     "slide": 37,
-    "title": "Law Firm Email Newsletters",
-    "t": 1664.7
+    "title": "Writing Outreach Emails That Get Replies",
+    "t": 1509.2
    },
    {
     "slide": 38,
-    "title": "Email Marketing Tools & Approval Workflow",
-    "t": 1725.3
+    "title": "Email Outreach Sequencing & Follow-Up Cadence",
+    "t": 1564.9
    },
    {
     "slide": 39,
-    "title": "Email Outreach End-to-End: Research, Write, Follow Up",
-    "t": 1786.5
+    "title": "Email Deliverability Basics",
+    "t": 1604.1
    },
    {
     "slide": 40,
-    "title": "Quick Check",
-    "t": 1862.9
+    "title": "Email Metrics & A/B Testing",
+    "t": 1659.9
    },
    {
     "slide": 41,
-    "title": "Practice Lab",
-    "t": 1899.1
+    "title": "Law Firm Email Newsletters",
+    "t": 1717.3
+   },
+   {
+    "slide": 42,
+    "title": "Email Marketing Tools & Approval Workflow",
+    "t": 1777.9
+   },
+   {
+    "slide": 43,
+    "title": "Email Outreach End-to-End: Research, Write, Follow Up",
+    "t": 1840.3
+   },
+   {
+    "slide": 44,
+    "title": "Quick Check",
+    "t": 1916.6
+   },
+   {
+    "slide": 45,
+    "title": "Practice Lab · Email Outreach Simulator",
+    "t": 1952.8
+   },
+   {
+    "slide": 46,
+    "title": "Practice Lab · Prioritize the Day",
+    "t": 1963.6
+   },
+   {
+    "slide": 47,
+    "title": "Practice Lab · Crisis Roleplay",
+    "t": 1977.2
+   },
+   {
+    "slide": 48,
+    "title": "Practice Lab · Live Simulation",
+    "t": 1994.1
    }
   ]
  },
@@ -1475,9 +1555,9 @@ window.EAPA_DAY_VIDEOS = {
  },
  "7": {
   "title": "Day 7 — Finance: Invoicing, Billing & QuickBooks",
-  "src": "/videos/day7-narrated.mp4?v=tp3bkg",
-  "captions": "/videos/day7-narrated.vtt?v=tp3bkg",
-  "duration": 2229,
+  "src": "/videos/day7-narrated.mp4?v=tpw77f",
+  "captions": "/videos/day7-narrated.vtt?v=tpw77f",
+  "duration": 2303,
   "chapters": [
    {
     "slide": 1,
@@ -1486,231 +1566,261 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Finance Foundations",
+    "title": "Practice Lab · ACT Email",
     "t": 41.1
    },
    {
     "slide": 3,
-    "title": "The EA/PA's Role in Finance",
-    "t": 52.4
+    "title": "Finance Foundations",
+    "t": 59
    },
    {
     "slide": 4,
-    "title": "What an SOP Actually Needs",
-    "t": 99
+    "title": "The EA/PA's Role in Finance",
+    "t": 70.3
    },
    {
     "slide": 5,
-    "title": "Quick Check",
-    "t": 141.5
+    "title": "What an SOP Actually Needs",
+    "t": 116.9
    },
    {
     "slide": 6,
-    "title": "The Financial Calendar",
-    "t": 159.6
+    "title": "Quick Check",
+    "t": 158.3
    },
    {
     "slide": 7,
-    "title": "Financial KPIs for EAs/PAs",
-    "t": 214.6
+    "title": "The Financial Calendar",
+    "t": 176.4
    },
    {
     "slide": 8,
-    "title": "Quick Check",
-    "t": 273.7
+    "title": "Financial KPIs for EAs/PAs",
+    "t": 231.3
    },
    {
     "slide": 9,
-    "title": "Bookkeeping Basics & Compliance",
-    "t": 295.5
+    "title": "Quick Check",
+    "t": 290.5
    },
    {
     "slide": 10,
-    "title": "Reading Basic Financial Statements",
-    "t": 341.8
+    "title": "Bookkeeping Basics & Compliance",
+    "t": 312.2
    },
    {
     "slide": 11,
-    "title": "Reconciliation & Trust Accounts",
-    "t": 409.8
+    "title": "Reading Basic Financial Statements",
+    "t": 358.6
    },
    {
     "slide": 12,
-    "title": "SOA Reconciliation",
-    "t": 423
+    "title": "Reconciliation & Trust Accounts",
+    "t": 426.6
    },
    {
     "slide": 13,
-    "title": "Reconciliation Discrepancy Detection",
-    "t": 490.1
+    "title": "SOA Reconciliation",
+    "t": 439.8
    },
    {
     "slide": 14,
-    "title": "Client Trust Accounts (IOLTA) — Core Rules & Commingling Risk",
-    "t": 549.4
+    "title": "Reconciliation Discrepancy Detection",
+    "t": 506.9
    },
    {
     "slide": 15,
-    "title": "Trust Account Reconciliation Discipline",
-    "t": 611.6
+    "title": "Client Trust Accounts (IOLTA) — Core Rules & Commingling Risk",
+    "t": 566.1
    },
    {
     "slide": 16,
-    "title": "Invoice Management",
-    "t": 648.4
+    "title": "Trust Account Reconciliation Discipline",
+    "t": 627.2
    },
    {
     "slide": 17,
-    "title": "Billing & Invoicing",
-    "t": 658.9
+    "title": "Practice Lab · Trust Ledger Reconciliation",
+    "t": 664
    },
    {
     "slide": 18,
-    "title": "Contract-Aware Billing",
-    "t": 709.4
+    "title": "Invoice Management",
+    "t": 675.2
    },
    {
     "slide": 19,
-    "title": "Pre-Bill Review: Checking an Invoice Before It Goes Out",
-    "t": 756.2
+    "title": "Billing & Invoicing",
+    "t": 685.7
    },
    {
     "slide": 20,
-    "title": "Invoice Management: Tracking, Follow-Up & Collections",
-    "t": 821
+    "title": "Contract-Aware Billing",
+    "t": 736.3
    },
    {
     "slide": 21,
-    "title": "E-Billing Portals, LEDES & Client Billing Guidelines",
-    "t": 896.9
+    "title": "Pre-Bill Review: Checking an Invoice Before It Goes Out",
+    "t": 783
    },
    {
     "slide": 22,
-    "title": "Retainer Invoices & Applying Trust Funds",
-    "t": 976.3
+    "title": "Practice Lab · Invoice & Bill Audit",
+    "t": 847.8
    },
    {
     "slide": 23,
-    "title": "Invoice & Payment Reconciliation",
-    "t": 1054.7
+    "title": "Invoice Management: Tracking, Follow-Up & Collections",
+    "t": 858.7
    },
    {
     "slide": 24,
-    "title": "Handling a Billing Dispute",
-    "t": 1132.2
+    "title": "Practice Lab · Invoice Follow-Up",
+    "t": 935.7
    },
    {
     "slide": 25,
-    "title": "Time Tracking & QuickBooks",
-    "t": 1171.7
+    "title": "E-Billing Portals, LEDES & Client Billing Guidelines",
+    "t": 945.9
    },
    {
     "slide": 26,
-    "title": "Real-Time Time Tracking for Billable Work",
-    "t": 1184.2
+    "title": "Retainer Invoices & Applying Trust Funds",
+    "t": 1025.2
    },
    {
     "slide": 27,
-    "title": "Billable vs. Non-Billable Hours",
-    "t": 1221.7
+    "title": "Invoice & Payment Reconciliation",
+    "t": 1103.7
    },
    {
     "slide": 28,
-    "title": "QuickBooks How-Tos — Step by Step",
-    "t": 1300.8
+    "title": "Practice Lab · Attention to Detail Test",
+    "t": 1181.2
    },
    {
     "slide": 29,
-    "title": "QuickBooks: Billable Time, Expenses & Invoicing",
-    "t": 1354.3
+    "title": "Handling a Billing Dispute",
+    "t": 1191.7
    },
    {
     "slide": 30,
-    "title": "QuickBooks Common Mistakes & Tips",
-    "t": 1431.1
+    "title": "Time Tracking & QuickBooks",
+    "t": 1231.3
    },
    {
     "slide": 31,
-    "title": "QuickBooks: Bank Feeds, Rules & Month-End Close",
-    "t": 1502.1
+    "title": "Real-Time Time Tracking for Billable Work",
+    "t": 1243.7
    },
    {
     "slide": 32,
-    "title": "Expenses, Payments & Payroll",
-    "t": 1576.1
+    "title": "Billable vs. Non-Billable Hours",
+    "t": 1281.2
    },
    {
     "slide": 33,
-    "title": "Credit Cards & Card Applications",
-    "t": 1587
+    "title": "QuickBooks How-Tos — Step by Step",
+    "t": 1360.4
    },
    {
     "slide": 34,
-    "title": "Credit Card Help: Disputes, Fraud & Lost Cards",
-    "t": 1646.6
+    "title": "QuickBooks: Billable Time, Expenses & Invoicing",
+    "t": 1413.8
    },
    {
     "slide": 35,
-    "title": "Reconciling a Credit Card Statement",
-    "t": 1724.7
+    "title": "QuickBooks Common Mistakes & Tips",
+    "t": 1490.7
    },
    {
     "slide": 36,
-    "title": "Expense Report Auditing & Approval Workflows",
-    "t": 1800.2
+    "title": "QuickBooks: Bank Feeds, Rules & Month-End Close",
+    "t": 1561.6
    },
    {
     "slide": 37,
-    "title": "Vendor Payment Terms & Cash Flow Timing",
-    "t": 1847.4
+    "title": "Expenses, Payments & Payroll",
+    "t": 1635.6
    },
    {
     "slide": 38,
-    "title": "Payroll Basics for EA/PA Support Roles",
-    "t": 1895.4
+    "title": "Credit Cards & Card Applications",
+    "t": 1646.6
    },
    {
     "slide": 39,
-    "title": "Tax, Records & Fraud",
-    "t": 1939.5
+    "title": "Credit Card Help: Disputes, Fraud & Lost Cards",
+    "t": 1706.1
    },
    {
     "slide": 40,
-    "title": "Tax Season Support & Working with Accountants",
-    "t": 1951.2
+    "title": "Reconciling a Credit Card Statement",
+    "t": 1784.2
    },
    {
     "slide": 41,
-    "title": "Quarterly Tax Schedules",
-    "t": 2006.4
+    "title": "Expense Report Auditing & Approval Workflows",
+    "t": 1859.7
    },
    {
     "slide": 42,
-    "title": "W-9/1099 Audits & Filing Deadlines",
-    "t": 2050.8
+    "title": "Vendor Payment Terms & Cash Flow Timing",
+    "t": 1907
    },
    {
     "slide": 43,
-    "title": "Financial Record Retention Requirements",
-    "t": 2098.1
+    "title": "Payroll Basics for EA/PA Support Roles",
+    "t": 1954.9
    },
    {
     "slide": 44,
-    "title": "Fraud Red Flags in Financial Documents",
-    "t": 2150.5
+    "title": "Tax, Records & Fraud",
+    "t": 1999.1
    },
    {
     "slide": 45,
-    "title": "Practice Lab",
-    "t": 2210.4
+    "title": "Tax Season Support & Working with Accountants",
+    "t": 2010.7
+   },
+   {
+    "slide": 46,
+    "title": "Quarterly Tax Schedules",
+    "t": 2067.1
+   },
+   {
+    "slide": 47,
+    "title": "W-9/1099 Audits & Filing Deadlines",
+    "t": 2111.5
+   },
+   {
+    "slide": 48,
+    "title": "Financial Record Retention Requirements",
+    "t": 2158.8
+   },
+   {
+    "slide": 49,
+    "title": "Fraud Red Flags in Financial Documents",
+    "t": 2210
+   },
+   {
+    "slide": 50,
+    "title": "Practice Lab · Crisis Roleplay",
+    "t": 2269.9
+   },
+   {
+    "slide": 51,
+    "title": "Practice Lab · Live Simulation",
+    "t": 2286.8
    }
   ]
  },
  "8": {
   "title": "Day 8 — Access, Data Security & Crisis Management",
-  "src": "/videos/day8-narrated.mp4?v=tp3bzw",
-  "captions": "/videos/day8-narrated.vtt?v=tp3bzw",
-  "duration": 1806,
+  "src": "/videos/day8-narrated.mp4?v=tpw7o4",
+  "captions": "/videos/day8-narrated.vtt?v=tpw7o4",
+  "duration": 1906,
   "chapters": [
    {
     "slide": 1,
@@ -1719,203 +1829,243 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Access & Credentials",
+    "title": "Practice Lab · ACT Email",
     "t": 34.5
    },
    {
     "slide": 3,
-    "title": "Credential Management",
-    "t": 46.1
+    "title": "Access & Credentials",
+    "t": 52.4
    },
    {
     "slide": 4,
-    "title": "Quick Check",
-    "t": 100.8
+    "title": "Credential Management",
+    "t": 64
    },
    {
     "slide": 5,
-    "title": "Least-Privilege Access",
-    "t": 122.2
+    "title": "Quick Check",
+    "t": 118.7
    },
    {
     "slide": 6,
-    "title": "Multi-Factor Authentication Basics",
-    "t": 185.9
+    "title": "Least-Privilege Access",
+    "t": 140.1
    },
    {
     "slide": 7,
-    "title": "Password Manager Best Practices",
-    "t": 244.1
+    "title": "Practice Lab · Least-Privilege Access Audit",
+    "t": 203.8
    },
    {
     "slide": 8,
-    "title": "Shared Account Risks",
-    "t": 308.6
+    "title": "Multi-Factor Authentication Basics",
+    "t": 214.8
    },
    {
     "slide": 9,
-    "title": "Offboarding Access Removal Checklist",
-    "t": 364.4
+    "title": "Password Manager Best Practices",
+    "t": 273.1
    },
    {
     "slide": 10,
-    "title": "Data & Device Security",
-    "t": 414.3
+    "title": "Shared Account Risks",
+    "t": 337.6
    },
    {
     "slide": 11,
-    "title": "The Golden Rules of Admin Data Security",
-    "t": 427.9
+    "title": "Offboarding Access Removal Checklist",
+    "t": 393.4
    },
    {
     "slide": 12,
-    "title": "Classifying Information by Sensitivity Level",
-    "t": 488
+    "title": "Data & Device Security",
+    "t": 443.3
    },
    {
     "slide": 13,
-    "title": "Secure File Sharing Methods",
-    "t": 550.9
+    "title": "The Golden Rules of Admin Data Security",
+    "t": 456.9
    },
    {
     "slide": 14,
-    "title": "Email Encryption Basics",
-    "t": 600
+    "title": "Classifying Information by Sensitivity Level",
+    "t": 517
    },
    {
     "slide": 15,
-    "title": "Metadata Risks in Shared Documents",
-    "t": 644.4
+    "title": "Secure File Sharing Methods",
+    "t": 579.9
    },
    {
     "slide": 16,
-    "title": "Redaction Done Right",
-    "t": 700.3
+    "title": "Email Encryption Basics",
+    "t": 629
    },
    {
     "slide": 17,
-    "title": "Device Security Fundamentals",
-    "t": 777.8
+    "title": "Metadata Risks in Shared Documents",
+    "t": 674.5
    },
    {
     "slide": 18,
-    "title": "Physical Security Basics",
-    "t": 822.5
+    "title": "Redaction Done Right",
+    "t": 731.6
    },
    {
     "slide": 19,
-    "title": "Clean Desk Policy",
-    "t": 868.2
+    "title": "Device Security Fundamentals",
+    "t": 810.2
    },
    {
     "slide": 20,
-    "title": "Secure Disposal of Sensitive Documents",
-    "t": 913.3
+    "title": "Physical Security Basics",
+    "t": 856.1
    },
    {
     "slide": 21,
-    "title": "Litigation Holds: When Nothing Can Be Deleted",
-    "t": 957.8
+    "title": "Clean Desk Policy",
+    "t": 903
    },
    {
     "slide": 22,
-    "title": "Fixing a Broken Workflow",
-    "t": 1038.5
+    "title": "Secure Disposal of Sensitive Documents",
+    "t": 949.2
    },
    {
     "slide": 23,
-    "title": "Threat Recognition",
-    "t": 1086.8
+    "title": "Litigation Holds: When Nothing Can Be Deleted",
+    "t": 993.8
    },
    {
     "slide": 24,
-    "title": "Social Engineering Red Flags",
-    "t": 1099.1
+    "title": "Fixing a Broken Workflow",
+    "t": 1074.4
    },
    {
     "slide": 25,
-    "title": "Phishing Recognition Beyond Email",
-    "t": 1159.6
+    "title": "Threat Recognition",
+    "t": 1122.7
    },
    {
     "slide": 26,
-    "title": "Recognizing Insider Threat Warning Signs",
-    "t": 1217
+    "title": "Social Engineering Red Flags",
+    "t": 1135
    },
    {
     "slide": 27,
-    "title": "Responding to a Suspicious Data Request",
-    "t": 1262.6
+    "title": "Phishing Recognition Beyond Email",
+    "t": 1195.5
    },
    {
     "slide": 28,
-    "title": "Incident Response",
-    "t": 1298.7
+    "title": "Recognizing Insider Threat Warning Signs",
+    "t": 1252.9
    },
    {
     "slide": 29,
-    "title": "The First 10 Minutes of a Security Incident",
-    "t": 1311.1
+    "title": "Responding to a Suspicious Data Request",
+    "t": 1298.5
    },
    {
     "slide": 30,
-    "title": "Containing a Confidentiality Leak",
-    "t": 1350.2
+    "title": "Practice Lab · Verify Before You Disclose",
+    "t": 1334.6
    },
    {
     "slide": 31,
-    "title": "Quick Check",
-    "t": 1383.6
+    "title": "Incident Response",
+    "t": 1347.2
    },
    {
     "slide": 32,
-    "title": "Who to Notify and When",
-    "t": 1409.4
+    "title": "The First 10 Minutes of a Security Incident",
+    "t": 1359.6
    },
    {
     "slide": 33,
-    "title": "Documenting an Incident as It Unfolds",
-    "t": 1452.8
+    "title": "Containing a Confidentiality Leak",
+    "t": 1398.7
    },
    {
     "slide": 34,
-    "title": "Post-Incident Review",
-    "t": 1498.2
+    "title": "Quick Check",
+    "t": 1432.1
    },
    {
     "slide": 35,
-    "title": "Crisis Management",
-    "t": 1542.3
+    "title": "Practice Lab · Contain the Leak",
+    "t": 1457.9
    },
    {
     "slide": 36,
-    "title": "Crisis Communication Principles",
-    "t": 1552.9
+    "title": "Who to Notify and When",
+    "t": 1469.6
    },
    {
     "slide": 37,
-    "title": "Maintaining Calm Under Pressure",
-    "t": 1600.6
+    "title": "Practice Lab · The Firm Is Exposed — Size It",
+    "t": 1513
    },
    {
     "slide": 38,
-    "title": "Chain of Command During a Crisis",
-    "t": 1650.6
+    "title": "Documenting an Incident as It Unfolds",
+    "t": 1523.3
    },
    {
     "slide": 39,
-    "title": "Business Continuity Basics",
-    "t": 1696.1
+    "title": "Post-Incident Review",
+    "t": 1568.7
    },
    {
     "slide": 40,
-    "title": "Crisis PR & Media Containment",
-    "t": 1739.2
+    "title": "Practice Lab · Recommendation & Action Plan",
+    "t": 1612.9
    },
    {
     "slide": 41,
-    "title": "Practice Lab",
-    "t": 1780.5
+    "title": "Crisis Management",
+    "t": 1624.5
+   },
+   {
+    "slide": 42,
+    "title": "Crisis Communication Principles",
+    "t": 1635.1
+   },
+   {
+    "slide": 43,
+    "title": "Practice Lab · The Client Conversation",
+    "t": 1682.8
+   },
+   {
+    "slide": 44,
+    "title": "Maintaining Calm Under Pressure",
+    "t": 1692.8
+   },
+   {
+    "slide": 45,
+    "title": "Chain of Command During a Crisis",
+    "t": 1742.8
+   },
+   {
+    "slide": 46,
+    "title": "Business Continuity Basics",
+    "t": 1788.3
+   },
+   {
+    "slide": 47,
+    "title": "Crisis PR & Media Containment",
+    "t": 1831.4
+   },
+   {
+    "slide": 48,
+    "title": "Practice Lab · Crisis Roleplay",
+    "t": 1872.7
+   },
+   {
+    "slide": 49,
+    "title": "Practice Lab · Live Simulation",
+    "t": 1889.6
    }
   ]
  },
