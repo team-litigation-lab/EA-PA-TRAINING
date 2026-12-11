@@ -3898,7 +3898,7 @@ const mem = {}; // in-memory fallback if window.storage is unavailable
 const PERSONAL_KEYS = ["day-progress","practice-progress","lab-attempts-global","lab-attempts-by-day","admin-unlocked-days","notes","completed-lab-actions",
   "day10-window","submissions","roleplayHistory","slide-progress","last-slide","attn-detail-findings",
   "calendar-custom","calendar-edits","call-log","inbox-filing","inbox-interactions","inbox-labels","trainee-batch",
-  "quick-check-answers","day-order-migrated","qc-options-reordered","last-view","lab-drafts","work-log","cert-name","reg-name","intro-seen","task-log","task-day-since","outbound-calls","c6-audit","lab-retry-grant","booking-desk","rp-open"];
+  "quick-check-answers","day-order-migrated","qc-options-reordered","last-view","lab-drafts","work-log","cert-name","reg-name","intro-seen","task-log","task-day-since","outbound-calls","c6-audit","lab-retry-grant","booking-desk","rp-open","rp-chat"];
 const PERSONAL_KEY_SET = new Set(PERSONAL_KEYS);
 let cloudSaveTimer = null;
 function scheduleCloudSave(){
@@ -18330,6 +18330,8 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-reset-picker.js?v=2"></script>
 <!-- 💬 a Crisis Roleplay's one try lasts until its debrief is graded: a restart or reload before then is the same try -->
 <script src="/js/eapa-roleplay-try.js?v=1"></script>
+<!-- 💾 A Crisis Roleplay conversation survives a reload: saved as it goes, picked up where the trainee left off (js/eapa-roleplay-save.js) -->
+<script src="/js/eapa-roleplay-save.js?v=1"></script>
 <!-- a Calendar or Proactive EA Task try whose grade never came back (a cut-off grader reply) is given back on load -->
 <script src="/js/eapa-lost-grade.js?v=1"></script>
 <!-- 🧭 Blueprints: the Trainer blueprint (blueprint-content.js) and the Trainee blueprint (Orientation, /blueprint.pdf) rebuilt after every deploy -->
