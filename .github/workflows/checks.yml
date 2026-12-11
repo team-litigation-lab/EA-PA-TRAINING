@@ -130,6 +130,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/roleplay-try.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: A Crisis Roleplay conversation survives a reload
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/roleplay-save.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Practice Lab activity pages have the breadcrumb bar, the day's activities on the left and the title on top
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
