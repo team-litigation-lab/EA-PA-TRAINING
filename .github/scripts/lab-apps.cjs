@@ -10,7 +10,7 @@ const BASE = process.argv[2] || 'http://localhost:8787/';
 // tools of their own: their own simulated app, not a window around a form
 const OWN = { 'ACT Email': '.act-card, #actHabitDraft, .app-win', 'Live Simulation': '[class^=sim-], [class*=" sim-"]', 'Preference Trackers': 'table, .xl, [class*=sheet]',
   'Inbox Triage': '[class*=mail], [class*=inbox], [class*=gm]', 'Calendar Conflict Resolver': '[class*=cal]',
-  'Booking Desk': '.bd-app .bd-browser' };
+  'Booking Desk': '.bd-app .bd-browser', 'Family Trip: Spain': '.ft-app .bd-browser' };
 (async () => {
   const failures = [], fail = m => failures.push(m);
   const browser = await chromium.launch();

@@ -3133,7 +3133,7 @@ const PRACTICE_TOOLS = [
   {id:"coldcalling4", icon:"☎", title:"Prioritize the Day, Cold-Calling & Outreach", relates:"Day 4",
    desc:"Prioritize a crowded day and push back on a deadline, log a full round of cold-calling outreach, draft a real lead-generation plan, take a live intake call, then run an email outreach sequence from research to follow-up. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"insurance5", icon:"🛡", title:"Household Risk Assessment", relates:"Day 5",
-   desc:"Classify household and personal risks facing the Thorne family, match each to the right risk-management strategy, then build a real Home Binder section. Plus the day's ACT Email, a Crisis Roleplay drawn from real household scenarios, and ▶ Live Simulation."},
+   desc:"Classify household and personal risks facing the Thorne family, match each to the right risk-management strategy, then build a real Home Binder section and book the family trip to Spain (the flights with their connections, the train, three hotels and a car) with a day-by-day itinerary. Plus the day's ACT Email, a Crisis Roleplay drawn from real household scenarios, and ▶ Live Simulation."},
   {id:"projectcompliance6", icon:"📊", title:"Business Compliance & Project Recovery", relates:"Day 6",
    desc:"Check the firm's multi-jurisdiction licenses and KPI dashboard for what's off-target, draft a recovery memo for a trial team that's fallen behind, walk the firm through a compliance audit, then set up the new Florida satellite office the right way. Plus the day's ACT Email, Crisis Roleplay and ▶ Live Simulation."},
   {id:"financial", icon:"Σ", title:"Trust Account, Invoices & Billing", relates:"Day 7",
@@ -3898,7 +3898,7 @@ const mem = {}; // in-memory fallback if window.storage is unavailable
 const PERSONAL_KEYS = ["day-progress","practice-progress","lab-attempts-global","lab-attempts-by-day","admin-unlocked-days","notes","completed-lab-actions",
   "day10-window","submissions","roleplayHistory","slide-progress","last-slide","attn-detail-findings",
   "calendar-custom","calendar-edits","call-log","inbox-filing","inbox-interactions","inbox-labels","trainee-batch",
-  "quick-check-answers","day-order-migrated","qc-options-reordered","last-view","lab-drafts","work-log","cert-name","reg-name","intro-seen","task-log","task-day-since","outbound-calls","c6-audit","lab-retry-grant","booking-desk","rp-open","rp-chat"];
+  "quick-check-answers","day-order-migrated","qc-options-reordered","last-view","lab-drafts","work-log","cert-name","reg-name","intro-seen","task-log","task-day-since","outbound-calls","c6-audit","lab-retry-grant","booking-desk","family-trip","rp-open","rp-chat"];
 const PERSONAL_KEY_SET = new Set(PERSONAL_KEYS);
 let cloudSaveTimer = null;
 function scheduleCloudSave(){
@@ -18311,7 +18311,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/days/day9/scripts.js?v=4"></script>
 <script src="/js/days/day10/notes.js?v=2"></script>
 <script src="/js/days/day10/scripts.js?v=2"></script>
-<script src="/js/eapa-updates.js?v=gold-13"></script>
+<script src="/js/eapa-updates.js?v=gold-14"></script>
 <!-- ⧉ Side by side: the lesson notes, the day's handout or a Portal tool beside the slide, on every day -->
 <script src="/js/eapa-toolframe.js?v=1"></script>
 <script src="/js/portal-link.js?v=3"></script>
@@ -18327,7 +18327,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-scorecard-setup.js?v=2026.12.03-cmfeat"></script>
 <script src="/js/eapa-admin-shell.js?v=13"></script>
 <script src="/js/eapa-attempt-reset.js?v=3"></script>
-<script src="/js/eapa-reset-picker.js?v=2"></script>
+<script src="/js/eapa-reset-picker.js?v=3"></script>
 <!-- 💬 a Crisis Roleplay's one try lasts until its debrief is graded: a restart or reload before then is the same try -->
 <script src="/js/eapa-roleplay-try.js?v=1"></script>
 <!-- 💾 A Crisis Roleplay conversation survives a reload: saved as it goes, picked up where the trainee left off (js/eapa-roleplay-save.js) -->
@@ -18357,13 +18357,15 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-booking-desk.js?v=1"></script>
 <!-- ✈🏨🚘 Day 3 Travel & the Trip That Breaks booked on three simulated sites (flights with connections and redeyes, hotels, ground transport), feeding the trip plan it grades (js/eapa-trip-sites.js) -->
 <script src="/js/eapa-trip-sites.js?v=1"></script>
+<!-- 🇪🇸 Day 5 · Family Trip: Spain: the Thornes' spring break booked on simulated flight, train, hotel and car sites from the family travel file, with a day-by-day itinerary (js/eapa-family-trip.js) -->
+<script src="/js/eapa-family-trip.js?v=1"></script>
 <!-- 🎬 Each day's narrated Video Presentation (▶ Video on the day card; build/video/README.md) -->
 <script src="/js/eapa-day-videos.js?v=2"></script>
 <script src="/js/eapa-day-video.js?v=3"></script>
 <!-- 🛠 The day's Practice Lab inside its deck (a slide per activity, ▶ Start opens it there), and a day that completes itself: Knowledge Check passed + Practice Lab done, no ✓ Finish Training -->
 <!-- ✉️ The ACT email habit: every day's Practice Lab from Day 2 opens with an ACT email to Elias -->
 <script src="/js/eapa-act-habit.js?v=2"></script>
-<script src="/js/eapa-deck-lab.js?v=11"></script>
+<script src="/js/eapa-deck-lab.js?v=12"></script>
 <!-- ✍️ The Knowledge Check, the Standard way: 20 questions, bigger and clearer, its buttons in one footer bar -->
 <script src="/js/eapa-kc-standard.js?v=3"></script>
 <!-- 🗺 The day's roadmap: ⌂ Roadmap opens the day's agenda, each section a way into the deck -->
@@ -18378,7 +18380,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <!-- 🔠 Skill-building activity type, the standard: bigger and bolder in every Practice Lab activity; the tool cards line up (js/eapa-lab-type.js) -->
 <script src="/js/eapa-lab-type.js?v=1"></script>
 <!-- 📧💬📞 Every Practice Lab activity opens with the task as Elias sent it: email, text or call, then ACT and BLUF (js/eapa-eli-tasks.js) -->
-<script src="/js/eapa-eli-tasks.js?v=3"></script>
+<script src="/js/eapa-eli-tasks.js?v=4"></script>
 <!-- 🧭 Practice Lab activity pages laid out like the practice player: breadcrumb bar, the day's activities on the left, the activity's title and pills on top (js/eapa-lab-layout.js) -->
 <script src="/js/eapa-lab-layout.js?v=2"></script>
     <!-- 🔄 Refresh everyone's Portal and programs: this page reloads the latest version when an LSH admin presses it in the Portal -->
