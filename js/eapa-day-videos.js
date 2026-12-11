@@ -483,9 +483,9 @@ window.EAPA_DAY_VIDEOS = {
  },
  "3": {
   "title": "Day 3 — Time Management, Calendar & Travel",
-  "src": "/videos/day3-narrated.mp4?v=tp39pz",
-  "captions": "/videos/day3-narrated.vtt?v=tp39pz",
-  "duration": 2699,
+  "src": "/videos/day3-narrated.mp4?v=tpvw46",
+  "captions": "/videos/day3-narrated.vtt?v=tpvw46",
+  "duration": 2799,
   "chapters": [
    {
     "slide": 1,
@@ -494,258 +494,293 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Time Management & Productivity",
+    "title": "Practice Lab · ACT Email",
     "t": 29
    },
    {
     "slide": 3,
-    "title": "Prioritization Frameworks",
-    "t": 41
+    "title": "Time Management & Productivity",
+    "t": 46.9
    },
    {
     "slide": 4,
-    "title": "Quick Check",
-    "t": 112.1
+    "title": "Prioritization Frameworks",
+    "t": 60.7
    },
    {
     "slide": 5,
-    "title": "Priority Collision Handling",
-    "t": 139.9
+    "title": "Quick Check",
+    "t": 131.8
    },
    {
     "slide": 6,
-    "title": "Time Management",
-    "t": 188.8
+    "title": "Priority Collision Handling",
+    "t": 159.6
    },
    {
     "slide": 7,
-    "title": "Strategic Time Engineering",
-    "t": 244.2
+    "title": "Time Management",
+    "t": 208.4
    },
    {
     "slide": 8,
-    "title": "When Time Management Fails Despite a Clean Calendar",
-    "t": 298.9
+    "title": "Strategic Time Engineering",
+    "t": 265
    },
    {
     "slide": 9,
-    "title": "Energy Management vs. Time Management",
-    "t": 361.8
+    "title": "When Time Management Fails Despite a Clean Calendar",
+    "t": 319.8
    },
    {
     "slide": 10,
-    "title": "Time Management Requires Energy Management",
-    "t": 434.6
+    "title": "Energy Management vs. Time Management",
+    "t": 382.6
    },
    {
     "slide": 11,
-    "title": "Handling Interruptions Without Losing the Day",
-    "t": 487.9
+    "title": "Time Management Requires Energy Management",
+    "t": 455.4
    },
    {
     "slide": 12,
-    "title": "Mid-Stage Task Injections",
-    "t": 543.4
+    "title": "Handling Interruptions Without Losing the Day",
+    "t": 508.8
    },
    {
     "slide": 13,
-    "title": "The Two-Minute Rule",
-    "t": 591
+    "title": "Mid-Stage Task Injections",
+    "t": 564.2
    },
    {
     "slide": 14,
-    "title": "Batch Processing Similar Tasks",
-    "t": 649.2
+    "title": "The Two-Minute Rule",
+    "t": 611.8
    },
    {
     "slide": 15,
-    "title": "The Cost of Context-Switching",
-    "t": 710.9
+    "title": "Batch Processing Similar Tasks",
+    "t": 670
    },
    {
     "slide": 16,
-    "title": "Dual-Role Context Switching",
-    "t": 774.2
+    "title": "The Cost of Context-Switching",
+    "t": 731.8
    },
    {
     "slide": 17,
-    "title": "Weekly Planning Rituals",
-    "t": 823.2
+    "title": "Dual-Role Context Switching",
+    "t": 795
    },
    {
     "slide": 18,
-    "title": "Saying No Without Damaging Relationships",
-    "t": 877
+    "title": "Weekly Planning Rituals",
+    "t": 844.1
    },
    {
     "slide": 19,
-    "title": "Setting Realistic Deadlines",
-    "t": 929.8
+    "title": "Saying No Without Damaging Relationships",
+    "t": 899
    },
    {
     "slide": 20,
-    "title": "Time Tracking Done Right",
-    "t": 981.9
+    "title": "Setting Realistic Deadlines",
+    "t": 951.7
    },
    {
     "slide": 21,
-    "title": "The Weekly Time Audit",
-    "t": 1037.3
+    "title": "Time Tracking Done Right",
+    "t": 1003.9
    },
    {
     "slide": 22,
-    "title": "Calendar Management",
-    "t": 1092.4
+    "title": "The Weekly Time Audit",
+    "t": 1059.2
    },
    {
     "slide": 23,
-    "title": "Calendar Management That Holds",
-    "t": 1105
+    "title": "Calendar Management",
+    "t": 1114.3
    },
    {
     "slide": 24,
-    "title": "Calendar Conflict & Prioritization Discipline",
-    "t": 1170.3
+    "title": "Calendar Management That Holds",
+    "t": 1127
    },
    {
     "slide": 25,
-    "title": "Calendar Blocking for Deep Work",
-    "t": 1228.8
+    "title": "Calendar Conflict & Prioritization Discipline",
+    "t": 1192.3
    },
    {
     "slide": 26,
-    "title": "Buffer Time Between Meetings",
-    "t": 1288.3
+    "title": "Practice Lab · Calendar Conflict Resolver",
+    "t": 1250.8
    },
    {
     "slide": 27,
-    "title": "Recurring Meeting Hygiene",
-    "t": 1341.2
+    "title": "Calendar Blocking for Deep Work",
+    "t": 1263.6
    },
    {
     "slide": 28,
-    "title": "Time Zone Management for Distributed Teams",
-    "t": 1394
+    "title": "Buffer Time Between Meetings",
+    "t": 1323.1
    },
    {
     "slide": 29,
-    "title": "Handling Last-Minute Calendar Changes",
-    "t": 1452.3
+    "title": "Recurring Meeting Hygiene",
+    "t": 1376
    },
    {
     "slide": 30,
-    "title": "Multi-Calendar Coordination",
-    "t": 1507.1
+    "title": "Time Zone Management for Distributed Teams",
+    "t": 1428.8
    },
    {
     "slide": 31,
-    "title": "Legal Calendaring",
-    "t": 1568.4
+    "title": "Handling Last-Minute Calendar Changes",
+    "t": 1487.1
    },
    {
     "slide": 32,
-    "title": "Court Docketing Workflows",
-    "t": 1580.8
+    "title": "Multi-Calendar Coordination",
+    "t": 1541.9
    },
    {
     "slide": 33,
-    "title": "Counting Legal Deadlines: Calendar Days vs. Court Days",
-    "t": 1632.7
+    "title": "Practice Lab · Daily Briefing Prompt",
+    "t": 1603.2
    },
    {
     "slide": 34,
-    "title": "Quick Check",
-    "t": 1716
+    "title": "Practice Lab · Proactive EA Tasks",
+    "t": 1613.8
    },
    {
     "slide": 35,
-    "title": "E-Filing & Service Basics",
-    "t": 1748.1
+    "title": "Legal Calendaring",
+    "t": 1623
    },
    {
     "slide": 36,
-    "title": "Statute-of-Limitations Rules",
-    "t": 1833.8
+    "title": "Court Docketing Workflows",
+    "t": 1635.4
    },
    {
     "slide": 37,
-    "title": "Deposition Scheduling",
-    "t": 1890.5
+    "title": "Counting Legal Deadlines: Calendar Days vs. Court Days",
+    "t": 1687.4
    },
    {
     "slide": 38,
-    "title": "Exhibits, Binders & Bates Numbering",
-    "t": 1941.7
+    "title": "Quick Check",
+    "t": 1770.6
    },
    {
     "slide": 39,
-    "title": "War Room Trial Support",
-    "t": 2026.8
+    "title": "E-Filing & Service Basics",
+    "t": 1802.8
    },
    {
     "slide": 40,
-    "title": "Travel Management",
-    "t": 2077.8
+    "title": "Statute-of-Limitations Rules",
+    "t": 1888.4
    },
    {
     "slide": 41,
-    "title": "Executive Travel Logistics — Domestic & International Itineraries",
-    "t": 2090.8
+    "title": "Deposition Scheduling",
+    "t": 1945.1
    },
    {
     "slide": 42,
-    "title": "Visa & Documentation Requirements",
-    "t": 2141.6
+    "title": "Exhibits, Binders & Bates Numbering",
+    "t": 1996.3
    },
    {
     "slide": 43,
-    "title": "International Travel Considerations",
-    "t": 2194.2
+    "title": "War Room Trial Support",
+    "t": 2081.5
    },
    {
     "slide": 44,
-    "title": "Managing Multi-City, Multi-Leg Itineraries",
-    "t": 2252.4
+    "title": "Travel Management",
+    "t": 2132.5
    },
    {
     "slide": 45,
-    "title": "Ground Transportation Coordination",
-    "t": 2308
+    "title": "Executive Travel Logistics — Domestic & International Itineraries",
+    "t": 2145.4
    },
    {
     "slide": 46,
-    "title": "Loyalty Programs & Travel Preferences",
-    "t": 2358
+    "title": "Visa & Documentation Requirements",
+    "t": 2196.2
    },
    {
     "slide": 47,
-    "title": "Travel Risk Contingency Planning",
-    "t": 2411.2
+    "title": "International Travel Considerations",
+    "t": 2247.6
    },
    {
     "slide": 48,
-    "title": "Emergency Flight Contingencies",
-    "t": 2466.5
+    "title": "Managing Multi-City, Multi-Leg Itineraries",
+    "t": 2304.7
    },
    {
     "slide": 49,
-    "title": "Expense Tracking While Traveling",
-    "t": 2514.7
+    "title": "Ground Transportation Coordination",
+    "t": 2361.5
    },
    {
     "slide": 50,
-    "title": "Building a Real Travel Checklist",
-    "t": 2567.3
+    "title": "Loyalty Programs & Travel Preferences",
+    "t": 2411.4
    },
    {
     "slide": 51,
-    "title": "Post-Trip Debrief & Follow-Up",
-    "t": 2619.1
+    "title": "Practice Lab · Booking Desk",
+    "t": 2464.7
    },
    {
     "slide": 52,
-    "title": "Practice Lab",
-    "t": 2675.5
+    "title": "Travel Risk Contingency Planning",
+    "t": 2481.5
+   },
+   {
+    "slide": 53,
+    "title": "Emergency Flight Contingencies",
+    "t": 2536.8
+   },
+   {
+    "slide": 54,
+    "title": "Practice Lab · Travel & the Trip That Breaks",
+    "t": 2585.1
+   },
+   {
+    "slide": 55,
+    "title": "Expense Tracking While Traveling",
+    "t": 2605.4
+   },
+   {
+    "slide": 56,
+    "title": "Building a Real Travel Checklist",
+    "t": 2658
+   },
+   {
+    "slide": 57,
+    "title": "Post-Trip Debrief & Follow-Up",
+    "t": 2709.8
+   },
+   {
+    "slide": 58,
+    "title": "Practice Lab · Crisis Roleplay",
+    "t": 2766.1
+   },
+   {
+    "slide": 59,
+    "title": "Practice Lab · Live Simulation",
+    "t": 2783
    }
   ]
  },
@@ -964,9 +999,9 @@ window.EAPA_DAY_VIDEOS = {
  },
  "5": {
   "title": "Day 5 — Household Operations, Vendors & Risk Management",
-  "src": "/videos/day5-narrated.mp4?v=tp3aky",
-  "captions": "/videos/day5-narrated.vtt?v=tp3aky",
-  "duration": 1619,
+  "src": "/videos/day5-narrated.mp4?v=tpvwjy",
+  "captions": "/videos/day5-narrated.vtt?v=tpvwjy",
+  "duration": 1712,
   "chapters": [
    {
     "slide": 1,
@@ -975,191 +1010,221 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Running the Household",
+    "title": "Practice Lab · ACT Email",
     "t": 35.7
    },
    {
     "slide": 3,
-    "title": "Running a Household Like a Business",
-    "t": 47.2
+    "title": "Running the Household",
+    "t": 53.6
    },
    {
     "slide": 4,
-    "title": "Recurring Household Admin: Utilities, Purchasing & Subscriptions",
-    "t": 105.3
+    "title": "Running a Household Like a Business",
+    "t": 65.1
    },
    {
     "slide": 5,
-    "title": "Household Staff Management",
-    "t": 169.9
+    "title": "Recurring Household Admin: Utilities, Purchasing & Subscriptions",
+    "t": 123.2
    },
    {
     "slide": 6,
-    "title": "Home Maintenance & Repair Coordination",
-    "t": 229
+    "title": "Household Staff Management",
+    "t": 187.8
    },
    {
     "slide": 7,
-    "title": "Lifestyle & Personal Support",
-    "t": 292.3
+    "title": "Home Maintenance & Repair Coordination",
+    "t": 246.9
    },
    {
     "slide": 8,
-    "title": "The Home Binder",
-    "t": 339.1
+    "title": "Lifestyle & Personal Support",
+    "t": 310.2
    },
    {
     "slide": 9,
-    "title": "Creating a Home Binder for a Busy Executive",
-    "t": 348.9
+    "title": "The Home Binder",
+    "t": 357
    },
    {
     "slide": 10,
-    "title": "Home Binder: Format, Security & Maintenance",
-    "t": 416.2
+    "title": "Creating a Home Binder for a Busy Executive",
+    "t": 366.8
    },
    {
     "slide": 11,
-    "title": "Digital Home Binder Tools & Platforms",
-    "t": 469
+    "title": "Home Binder: Format, Security & Maintenance",
+    "t": 434.1
    },
    {
     "slide": 12,
-    "title": "Vendors & Procurement",
-    "t": 512.7
+    "title": "Practice Lab · Home Binder",
+    "t": 486.9
    },
    {
     "slide": 13,
-    "title": "Procurement and Vendor/Supplier Management",
-    "t": 524.6
+    "title": "Digital Home Binder Tools & Platforms",
+    "t": 500.2
    },
    {
     "slide": 14,
-    "title": "Vendor Relationships Beyond the Signature",
-    "t": 565.4
+    "title": "Vendors & Procurement",
+    "t": 545.1
    },
    {
     "slide": 15,
-    "title": "Negotiating Vendor Contracts & Terms",
-    "t": 609.5
+    "title": "Procurement and Vendor/Supplier Management",
+    "t": 557
    },
    {
     "slide": 16,
-    "title": "Reading a Contract: The Clauses to Recognize",
-    "t": 665.2
+    "title": "Vendor Relationships Beyond the Signature",
+    "t": 598.9
    },
    {
     "slide": 17,
-    "title": "When a Vendor Falls Through",
-    "t": 747.2
+    "title": "Negotiating Vendor Contracts & Terms",
+    "t": 643
    },
    {
     "slide": 18,
-    "title": "Vendor NDA Management",
-    "t": 795.7
+    "title": "Reading a Contract: The Clauses to Recognize",
+    "t": 698.7
    },
    {
     "slide": 19,
-    "title": "Risk Management",
-    "t": 834.1
+    "title": "When a Vendor Falls Through",
+    "t": 780.7
    },
    {
     "slide": 20,
-    "title": "The PA Risk Management Framework",
-    "t": 848.3
+    "title": "Vendor NDA Management",
+    "t": 829.2
    },
    {
     "slide": 21,
-    "title": "The Four Core Risk Strategies",
-    "t": 916.8
+    "title": "Risk Management",
+    "t": 867.6
    },
    {
     "slide": 22,
-    "title": "Quick Check",
-    "t": 967.5
+    "title": "The PA Risk Management Framework",
+    "t": 881.9
    },
    {
     "slide": 23,
-    "title": "Insurance & Risk at a Glance",
-    "t": 991.7
+    "title": "Practice Lab · Classify the Risk",
+    "t": 950.3
    },
    {
     "slide": 24,
-    "title": "Quick Check",
-    "t": 1053.2
+    "title": "The Four Core Risk Strategies",
+    "t": 960
    },
    {
     "slide": 25,
-    "title": "EA/PA Risk Framework: Information Security",
-    "t": 1082.7
+    "title": "Quick Check",
+    "t": 1010.7
    },
    {
     "slide": 26,
-    "title": "EA/PA Risk Framework: Operational Continuity",
-    "t": 1132.4
+    "title": "Practice Lab · Match the Strategy",
+    "t": 1034.9
    },
    {
     "slide": 27,
-    "title": "EA/PA Risk Framework: Reputational Risks",
-    "t": 1188.4
+    "title": "Insurance & Risk at a Glance",
+    "t": 1046.1
    },
    {
     "slide": 28,
-    "title": "EA/PA Risk Framework: Physical & Travel Safety",
-    "t": 1235.9
+    "title": "Quick Check",
+    "t": 1107.7
    },
    {
     "slide": 29,
-    "title": "EA/PA Risk Framework: Financial Controls",
-    "t": 1294.6
+    "title": "EA/PA Risk Framework: Information Security",
+    "t": 1137.2
    },
    {
     "slide": 30,
-    "title": "Private Expense Audit",
-    "t": 1342.3
+    "title": "EA/PA Risk Framework: Operational Continuity",
+    "t": 1186.9
    },
    {
     "slide": 31,
-    "title": "Travel Risk",
-    "t": 1385.1
+    "title": "EA/PA Risk Framework: Reputational Risks",
+    "t": 1242.9
    },
    {
     "slide": 32,
-    "title": "Travel Risk Management",
-    "t": 1395.9
+    "title": "EA/PA Risk Framework: Physical & Travel Safety",
+    "t": 1290.4
    },
    {
     "slide": 33,
-    "title": "Handling a Travel Claim",
-    "t": 1436
+    "title": "EA/PA Risk Framework: Financial Controls",
+    "t": 1349.1
    },
    {
     "slide": 34,
-    "title": "International Travel Risk & Duty of Care",
-    "t": 1488.7
+    "title": "Private Expense Audit",
+    "t": 1396.7
    },
    {
     "slide": 35,
-    "title": "Mid-Point Review",
-    "t": 1549.6
+    "title": "Travel Risk",
+    "t": 1439.5
    },
    {
     "slide": 36,
-    "title": "Mid-Point 1-on-1 Performance Review",
-    "t": 1558.3
+    "title": "Travel Risk Management",
+    "t": 1450.4
    },
    {
     "slide": 37,
-    "title": "Practice Lab",
-    "t": 1598.5
+    "title": "Handling a Travel Claim",
+    "t": 1490.4
+   },
+   {
+    "slide": 38,
+    "title": "International Travel Risk & Duty of Care",
+    "t": 1543.1
+   },
+   {
+    "slide": 39,
+    "title": "Practice Lab · Family Trip: Spain",
+    "t": 1604.1
+   },
+   {
+    "slide": 40,
+    "title": "Mid-Point Review",
+    "t": 1628.5
+   },
+   {
+    "slide": 41,
+    "title": "Mid-Point 1-on-1 Performance Review",
+    "t": 1637.2
+   },
+   {
+    "slide": 42,
+    "title": "Practice Lab · Crisis Roleplay",
+    "t": 1677.4
+   },
+   {
+    "slide": 43,
+    "title": "Practice Lab · Live Simulation",
+    "t": 1695.6
    }
   ]
  },
  "6": {
   "title": "Day 6 — Business Formation, Compliance, Projects & SOPs",
-  "src": "/videos/day6-narrated.mp4?v=tp3b1a",
-  "captions": "/videos/day6-narrated.vtt?v=tp3b1a",
-  "duration": 1870,
+  "src": "/videos/day6-narrated.mp4?v=tpvx21",
+  "captions": "/videos/day6-narrated.vtt?v=tpvx21",
+  "duration": 1959,
   "chapters": [
    {
     "slide": 1,
@@ -1168,208 +1233,243 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Business Structure & Formation",
+    "title": "Practice Lab · ACT Email",
     "t": 39.5
    },
    {
     "slide": 3,
-    "title": "Choosing a Business Structure",
-    "t": 51.8
+    "title": "Business Structure & Formation",
+    "t": 57.4
    },
    {
     "slide": 4,
-    "title": "Entity Formation Step-by-Step",
-    "t": 122
+    "title": "Choosing a Business Structure",
+    "t": 69.7
    },
    {
     "slide": 5,
-    "title": "Federal/State/Financial Infrastructure",
-    "t": 178.1
+    "title": "Entity Formation Step-by-Step",
+    "t": 141
    },
    {
     "slide": 6,
-    "title": "Operating Agreements & Corporate Bylaws Basics",
-    "t": 240.2
+    "title": "Federal/State/Financial Infrastructure",
+    "t": 196
    },
    {
     "slide": 7,
-    "title": "Multi-State Registration & Foreign Qualification",
-    "t": 295.4
+    "title": "Operating Agreements & Corporate Bylaws Basics",
+    "t": 258.1
    },
    {
     "slide": 8,
-    "title": "Compliance & Good Standing",
-    "t": 347.9
+    "title": "Multi-State Registration & Foreign Qualification",
+    "t": 312.2
    },
    {
     "slide": 9,
-    "title": "Staying in Good Standing",
-    "t": 361.6
+    "title": "Compliance & Good Standing",
+    "t": 365.9
    },
    {
     "slide": 10,
-    "title": "Annual Report & Franchise Tax Deadlines Across Jurisdictions",
-    "t": 418.5
+    "title": "Staying in Good Standing",
+    "t": 379.5
    },
    {
     "slide": 11,
-    "title": "Business Licensing & Permits",
-    "t": 458.9
+    "title": "Annual Report & Franchise Tax Deadlines Across Jurisdictions",
+    "t": 436.4
    },
    {
     "slide": 12,
-    "title": "Registered Agent Responsibilities & Service of Process",
-    "t": 504.1
+    "title": "Business Licensing & Permits",
+    "t": 476.8
    },
    {
     "slide": 13,
-    "title": "Signatures, Notarization & Document Execution",
-    "t": 551.7
+    "title": "Practice Lab · Florida Satellite Office",
+    "t": 522
    },
    {
     "slide": 14,
-    "title": "Corporate Recordkeeping & Minute Books",
-    "t": 640
+    "title": "Registered Agent Responsibilities & Service of Process",
+    "t": 535.1
    },
    {
     "slide": 15,
-    "title": "Privilege, Privacy & Compliance",
-    "t": 685.7
+    "title": "Signatures, Notarization & Document Execution",
+    "t": 582.7
    },
    {
     "slide": 16,
-    "title": "Attorney-Client Privilege: What EAs Need to Know",
-    "t": 699
+    "title": "Corporate Recordkeeping & Minute Books",
+    "t": 671
    },
    {
     "slide": 17,
-    "title": "Work-Product Confidentiality",
-    "t": 751.5
+    "title": "Practice Lab · Compliance Risk",
+    "t": 716.7
    },
    {
     "slide": 18,
-    "title": "Investor Disclosure Confidentiality",
-    "t": 789.4
+    "title": "Privilege, Privacy & Compliance",
+    "t": 728.3
    },
    {
     "slide": 19,
-    "title": "HIPAA in a Legal Context",
-    "t": 828.6
+    "title": "Attorney-Client Privilege: What EAs Need to Know",
+    "t": 741.6
    },
    {
     "slide": 20,
-    "title": "GDPR & Data Privacy Regulations",
-    "t": 883.1
+    "title": "Work-Product Confidentiality",
+    "t": 794.1
    },
    {
     "slide": 21,
-    "title": "Other Relevant Compliance Frameworks",
-    "t": 934.8
+    "title": "Investor Disclosure Confidentiality",
+    "t": 832
    },
    {
     "slide": 22,
-    "title": "Project Leadership",
-    "t": 988.2
+    "title": "HIPAA in a Legal Context",
+    "t": 871.2
    },
    {
     "slide": 23,
-    "title": "Leading a Project Under Pressure",
-    "t": 999.9
+    "title": "GDPR & Data Privacy Regulations",
+    "t": 925.7
    },
    {
     "slide": 24,
-    "title": "Quick Check",
-    "t": 1055.2
+    "title": "Other Relevant Compliance Frameworks",
+    "t": 977.5
    },
    {
     "slide": 25,
-    "title": "Seasonal Project Coordination",
-    "t": 1093.8
+    "title": "Practice Lab · Compliance Audit Simulation",
+    "t": 1030.8
    },
    {
     "slide": 26,
-    "title": "Project Scope Creep & Change Management",
-    "t": 1143
+    "title": "Project Leadership",
+    "t": 1040.9
    },
    {
     "slide": 27,
-    "title": "Stakeholder Communication During Project Delays",
-    "t": 1184.7
+    "title": "Leading a Project Under Pressure",
+    "t": 1052.6
    },
    {
     "slide": 28,
-    "title": "Process Improvement",
-    "t": 1225.7
+    "title": "Quick Check",
+    "t": 1107.9
    },
    {
     "slide": 29,
-    "title": "Frameworks Worth Knowing",
-    "t": 1237.1
+    "title": "Seasonal Project Coordination",
+    "t": 1146.5
    },
    {
     "slide": 30,
-    "title": "Lean Six Sigma in Practice — A Real Methodology, Not Just a Buzzword",
-    "t": 1293.6
+    "title": "Project Scope Creep & Change Management",
+    "t": 1195.7
    },
    {
     "slide": 31,
-    "title": "DMAIC — Three Worked EA Examples",
-    "t": 1355.7
+    "title": "Stakeholder Communication During Project Delays",
+    "t": 1237.4
    },
    {
     "slide": 32,
-    "title": "Lean's 8 Wastes & Kaizen",
-    "t": 1415.2
+    "title": "Practice Lab · Recovery Memo",
+    "t": 1278.4
    },
    {
     "slide": 33,
-    "title": "Root Cause Analysis Basics",
-    "t": 1473.4
+    "title": "Process Improvement",
+    "t": 1290.2
    },
    {
     "slide": 34,
-    "title": "Operational Optimization",
-    "t": 1517.1
+    "title": "Frameworks Worth Knowing",
+    "t": 1301.7
    },
    {
     "slide": 35,
-    "title": "The KPI Dashboard Template",
-    "t": 1560.1
+    "title": "Lean Six Sigma in Practice — A Real Methodology, Not Just a Buzzword",
+    "t": 1358.2
    },
    {
     "slide": 36,
-    "title": "Quick Check",
-    "t": 1609.7
+    "title": "DMAIC — Three Worked EA Examples",
+    "t": 1419.2
    },
    {
     "slide": 37,
-    "title": "SOPs",
-    "t": 1638.4
+    "title": "Lean's 8 Wastes & Kaizen",
+    "t": 1478.6
    },
    {
     "slide": 38,
-    "title": "SOP Architecture & Trigger Mapping",
-    "t": 1650.4
+    "title": "Root Cause Analysis Basics",
+    "t": 1538
    },
    {
     "slide": 39,
-    "title": "Hybrid Screen-Recording Workflow (Loom + Text)",
-    "t": 1709.9
+    "title": "Operational Optimization",
+    "t": 1581.7
    },
    {
     "slide": 40,
-    "title": "Maintenance, Auditing & Version Control",
-    "t": 1761.4
+    "title": "The KPI Dashboard Template",
+    "t": 1624.7
    },
    {
     "slide": 41,
-    "title": "Change Management for New SOPs",
-    "t": 1811.8
+    "title": "Quick Check",
+    "t": 1674.3
    },
    {
     "slide": 42,
-    "title": "Practice Lab",
-    "t": 1850.6
+    "title": "Practice Lab · Operational Warning Signs",
+    "t": 1703
+   },
+   {
+    "slide": 43,
+    "title": "SOPs",
+    "t": 1713.9
+   },
+   {
+    "slide": 44,
+    "title": "SOP Architecture & Trigger Mapping",
+    "t": 1725.9
+   },
+   {
+    "slide": 45,
+    "title": "Hybrid Screen-Recording Workflow (Loom + Text)",
+    "t": 1785.4
+   },
+   {
+    "slide": 46,
+    "title": "Maintenance, Auditing & Version Control",
+    "t": 1836.9
+   },
+   {
+    "slide": 47,
+    "title": "Change Management for New SOPs",
+    "t": 1887.3
+   },
+   {
+    "slide": 48,
+    "title": "Practice Lab · Crisis Roleplay",
+    "t": 1926.1
+   },
+   {
+    "slide": 49,
+    "title": "Practice Lab · Live Simulation",
+    "t": 1943
    }
   ]
  },
@@ -1821,9 +1921,9 @@ window.EAPA_DAY_VIDEOS = {
  },
  "9": {
   "title": "Day 9 — Events, Meetings, CLE & Reputation",
-  "src": "/videos/day9-narrated.mp4?v=tp3cgi",
-  "captions": "/videos/day9-narrated.vtt?v=tp3cgi",
-  "duration": 1864,
+  "src": "/videos/day9-narrated.mp4?v=tpvxk0",
+  "captions": "/videos/day9-narrated.vtt?v=tpvxk0",
+  "duration": 1956,
   "chapters": [
    {
     "slide": 1,
@@ -1832,196 +1932,236 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Events & Travel Logistics",
+    "title": "Practice Lab · ACT Email",
     "t": 39.1
    },
    {
     "slide": 3,
-    "title": "Running an Event End-to-End",
-    "t": 52
+    "title": "Events & Travel Logistics",
+    "t": 57
    },
    {
     "slide": 4,
-    "title": "Event Management Tips: Checklists, Run Sheets & the Day-Of Kit",
-    "t": 100.2
+    "title": "Running an Event End-to-End",
+    "t": 69.9
    },
    {
     "slide": 5,
-    "title": "Sending Invites: Calendar Invites & Event Invitations",
-    "t": 173.5
+    "title": "Event Management Tips: Checklists, Run Sheets & the Day-Of Kit",
+    "t": 118.1
    },
    {
     "slide": 6,
-    "title": "Sending Intake Forms: Event Registration & New-Client Questionnaires",
-    "t": 246
+    "title": "Sending Invites: Calendar Invites & Event Invitations",
+    "t": 191.4
    },
    {
     "slide": 7,
-    "title": "CLE Management for Firm-Hosted Events",
-    "t": 330.5
+    "title": "Sending Intake Forms: Event Registration & New-Client Questionnaires",
+    "t": 263.9
    },
    {
     "slide": 8,
-    "title": "Speaker & Panelist Logistics for Conferences",
-    "t": 412.8
+    "title": "Practice Lab · Event Invite & Registration Form",
+    "t": 348.4
    },
    {
     "slide": 9,
-    "title": "Sponsorship & Vendor Contract Basics for Events",
-    "t": 464.8
+    "title": "CLE Management for Firm-Hosted Events",
+    "t": 359.2
    },
    {
     "slide": 10,
-    "title": "Live Event Moderation",
-    "t": 509.1
+    "title": "Speaker & Panelist Logistics for Conferences",
+    "t": 441.5
    },
    {
     "slide": 11,
-    "title": "Post-Event Follow-Up & ROI Tracking",
-    "t": 558.4
+    "title": "Sponsorship & Vendor Contract Basics for Events",
+    "t": 493.5
    },
    {
     "slide": 12,
-    "title": "High-Stakes Travel Disruption Management",
-    "t": 596.4
+    "title": "Live Event Moderation",
+    "t": 537.9
    },
    {
     "slide": 13,
-    "title": "Meetings & Video Conferencing",
-    "t": 667.1
+    "title": "Post-Event Follow-Up & ROI Tracking",
+    "t": 587.2
    },
    {
     "slide": 14,
-    "title": "Everyday Meeting Notes & Action Items",
-    "t": 680.7
+    "title": "Practice Lab · Event Follow-Up",
+    "t": 625.1
    },
    {
     "slide": 15,
-    "title": "Board Meeting Preparation & Minute Drafting",
-    "t": 748.8
+    "title": "High-Stakes Travel Disruption Management",
+    "t": 633.4
    },
    {
     "slide": 16,
-    "title": "Shareholder & Investor Meeting (AGM) Logistics",
-    "t": 813.2
+    "title": "Meetings & Video Conferencing",
+    "t": 705.3
    },
    {
     "slide": 17,
-    "title": "Executive Meeting Etiquette",
-    "t": 862.8
+    "title": "Everyday Meeting Notes & Action Items",
+    "t": 718.8
    },
    {
     "slide": 18,
-    "title": "Video Conferencing: Platform Admin (Zoom/Teams/Meet)",
-    "t": 917.7
+    "title": "Practice Lab · Meeting Notes & Action Items",
+    "t": 788.1
    },
    {
     "slide": 19,
-    "title": "Video Conferencing: Technical Troubleshooting",
-    "t": 969.1
+    "title": "Board Meeting Preparation & Minute Drafting",
+    "t": 799.1
    },
    {
     "slide": 20,
-    "title": "Compliance Tracking & Professional Development",
-    "t": 1019.7
+    "title": "Shareholder & Investor Meeting (AGM) Logistics",
+    "t": 863.5
    },
    {
     "slide": 21,
-    "title": "Four SOPs That Keep Professional Development on Track",
-    "t": 1031.8
+    "title": "Executive Meeting Etiquette",
+    "t": 913.1
    },
    {
     "slide": 22,
-    "title": "Quick Check",
-    "t": 1086.7
+    "title": "Video Conferencing: Platform Admin (Zoom/Teams/Meet)",
+    "t": 966.9
    },
    {
     "slide": 23,
-    "title": "CLE / Compliance Tracking",
-    "t": 1116.8
+    "title": "Video Conferencing: Technical Troubleshooting",
+    "t": 1018.2
    },
    {
     "slide": 24,
-    "title": "Planning Professional Development",
-    "t": 1167.7
+    "title": "Compliance Tracking & Professional Development",
+    "t": 1068.8
    },
    {
     "slide": 25,
-    "title": "Membership Renewals",
-    "t": 1216
+    "title": "Four SOPs That Keep Professional Development on Track",
+    "t": 1080.9
    },
    {
     "slide": 26,
-    "title": "Ethics & Gift Compliance",
-    "t": 1268.9
+    "title": "Quick Check",
+    "t": 1135.9
    },
    {
     "slide": 27,
-    "title": "Professional Liability & Insurance Awareness",
-    "t": 1309.9
+    "title": "CLE / Compliance Tracking",
+    "t": 1165.9
    },
    {
     "slide": 28,
-    "title": "Stress & Wellbeing",
-    "t": 1352.6
+    "title": "Practice Lab · CLE Compliance Dashboard",
+    "t": 1216.9
    },
    {
     "slide": 29,
-    "title": "Recognizing Stress & Burnout in High-Pressure Roles",
-    "t": 1364.9
+    "title": "Planning Professional Development",
+    "t": 1228.5
    },
    {
     "slide": 30,
-    "title": "Stress Management Techniques That Work at a Desk",
-    "t": 1443.4
+    "title": "Membership Renewals",
+    "t": 1276.8
    },
    {
     "slide": 31,
-    "title": "Setting Boundaries & Managing Executive Pressure",
-    "t": 1506.9
+    "title": "Ethics & Gift Compliance",
+    "t": 1329.6
    },
    {
     "slide": 32,
-    "title": "Recovery, Workload Conversations & Support Resources",
-    "t": 1570.1
+    "title": "Professional Liability & Insurance Awareness",
+    "t": 1370.7
    },
    {
     "slide": 33,
-    "title": "Reputation & Brand",
-    "t": 1634.2
+    "title": "Stress & Wellbeing",
+    "t": 1413.3
    },
    {
     "slide": 34,
-    "title": "Protecting the Brand Online",
-    "t": 1647.8
+    "title": "Recognizing Stress & Burnout in High-Pressure Roles",
+    "t": 1425.7
    },
    {
     "slide": 35,
-    "title": "Quick Check",
-    "t": 1701.9
+    "title": "Stress Management Techniques That Work at a Desk",
+    "t": 1504.1
    },
    {
     "slide": 36,
-    "title": "Awards, Recognition & Charitable Coordination",
-    "t": 1732.6
+    "title": "Setting Boundaries & Managing Executive Pressure",
+    "t": 1568.8
    },
    {
     "slide": 37,
-    "title": "Building an Executive's Media & Speaking Kit",
-    "t": 1795.1
+    "title": "Recovery, Workload Conversations & Support Resources",
+    "t": 1632
    },
    {
     "slide": 38,
-    "title": "Practice Lab",
-    "t": 1837.9
+    "title": "Reputation & Brand",
+    "t": 1696.1
+   },
+   {
+    "slide": 39,
+    "title": "Protecting the Brand Online",
+    "t": 1709.7
+   },
+   {
+    "slide": 40,
+    "title": "Quick Check",
+    "t": 1763.9
+   },
+   {
+    "slide": 41,
+    "title": "Practice Lab · Negative Review Response",
+    "t": 1794.5
+   },
+   {
+    "slide": 42,
+    "title": "Awards, Recognition & Charitable Coordination",
+    "t": 1806.2
+   },
+   {
+    "slide": 43,
+    "title": "Practice Lab · Awards Tracker",
+    "t": 1869.8
+   },
+   {
+    "slide": 44,
+    "title": "Building an Executive's Media & Speaking Kit",
+    "t": 1879.6
+   },
+   {
+    "slide": 45,
+    "title": "Practice Lab · Crisis Roleplay",
+    "t": 1922.4
+   },
+   {
+    "slide": 46,
+    "title": "Practice Lab · Live Simulation",
+    "t": 1939.3
    }
   ]
  },
  "10": {
   "title": "Day 10 — Digital Presence & Social Media Management",
-  "src": "/videos/day10-narrated.mp4?v=tp3cv8",
-  "captions": "/videos/day10-narrated.vtt?v=tp3cv8",
-  "duration": 1689,
+  "src": "/videos/day10-narrated.mp4?v=tpvxzq",
+  "captions": "/videos/day10-narrated.vtt?v=tpvxzq",
+  "duration": 1768,
   "chapters": [
    {
     "slide": 1,
@@ -2030,188 +2170,223 @@ window.EAPA_DAY_VIDEOS = {
    },
    {
     "slide": 2,
-    "title": "Social Media Roles",
+    "title": "Practice Lab · ACT Email",
     "t": 33.9
    },
    {
     "slide": 3,
-    "title": "Social Media Management vs. Marketing",
-    "t": 48.1
+    "title": "Social Media Roles",
+    "t": 51.8
    },
    {
     "slide": 4,
-    "title": "EA vs. PA Roles in Social Media",
-    "t": 110.8
+    "title": "Social Media Management vs. Marketing",
+    "t": 66
    },
    {
     "slide": 5,
-    "title": "Personal vs. Firm Brand Account Separation",
-    "t": 175.4
+    "title": "EA vs. PA Roles in Social Media",
+    "t": 128.7
    },
    {
     "slide": 6,
-    "title": "Brand Voice & Style",
-    "t": 223.5
+    "title": "Personal vs. Firm Brand Account Separation",
+    "t": 193.3
    },
    {
     "slide": 7,
-    "title": "The Executive Personal Brand Style Guide",
-    "t": 235.9
+    "title": "Brand Voice & Style",
+    "t": 241.3
    },
    {
     "slide": 8,
-    "title": "Content Pillars & Finding the Brand Voice",
-    "t": 310.7
+    "title": "The Executive Personal Brand Style Guide",
+    "t": 253.8
    },
    {
     "slide": 9,
-    "title": "Defining and Maintaining Brand Voice, Tone & Messaging",
-    "t": 370
+    "title": "Content Pillars & Finding the Brand Voice",
+    "t": 327.4
    },
    {
     "slide": 10,
-    "title": "Making a Voice Guide Actually Stick",
-    "t": 432.6
+    "title": "Defining and Maintaining Brand Voice, Tone & Messaging",
+    "t": 386.8
    },
    {
     "slide": 11,
-    "title": "Visual Brand Assets — Sample Color Palette",
-    "t": 484.5
+    "title": "Making a Voice Guide Actually Stick",
+    "t": 448.2
    },
    {
     "slide": 12,
-    "title": "Brand Consistency: Palette, Typography & Imagery",
-    "t": 537.1
+    "title": "Visual Brand Assets — Sample Color Palette",
+    "t": 500.1
    },
    {
     "slide": 13,
-    "title": "Platforms & Publishing",
-    "t": 588
+    "title": "Brand Consistency: Palette, Typography & Imagery",
+    "t": 552.7
    },
    {
     "slide": 14,
-    "title": "Platform Proficiencies — Tool-Specific Best Practices",
-    "t": 601.6
+    "title": "Practice Lab · Brand Kit",
+    "t": 604.7
    },
    {
     "slide": 15,
-    "title": "Platform Details & the One Rule That Applies to All Three",
-    "t": 665.6
+    "title": "Platforms & Publishing",
+    "t": 614
    },
    {
     "slide": 16,
-    "title": "The Content Calendar & Publishing Workflow",
-    "t": 709.2
+    "title": "Platform Proficiencies — Tool-Specific Best Practices",
+    "t": 627.6
    },
    {
     "slide": 17,
-    "title": "Video Content Basics for Executive Presence",
-    "t": 753.2
+    "title": "Platform Details & the One Rule That Applies to All Three",
+    "t": 691.7
    },
    {
     "slide": 18,
-    "title": "Accessibility in Digital Content",
-    "t": 796.7
+    "title": "Practice Lab · Version Matching",
+    "t": 735.2
    },
    {
     "slide": 19,
-    "title": "Content, SEO & Copy",
-    "t": 842
+    "title": "The Content Calendar & Publishing Workflow",
+    "t": 743.1
    },
    {
     "slide": 20,
-    "title": "Audience Psychology & Pain Points",
-    "t": 856.5
+    "title": "Video Content Basics for Executive Presence",
+    "t": 787.1
    },
    {
     "slide": 21,
-    "title": "SEO, GEO & Funneling for Executives",
-    "t": 912.2
+    "title": "Accessibility in Digital Content",
+    "t": 830.5
    },
    {
     "slide": 22,
-    "title": "GEO Tactics & Consistency",
-    "t": 981.5
+    "title": "Content, SEO & Copy",
+    "t": 875.9
    },
    {
     "slide": 23,
-    "title": "Copywriting vs. Blog Writing",
-    "t": 1037.1
+    "title": "Audience Psychology & Pain Points",
+    "t": 890.3
    },
    {
     "slide": 24,
-    "title": "Metrics & Monitoring",
-    "t": 1101.1
+    "title": "SEO, GEO & Funneling for Executives",
+    "t": 946
    },
    {
     "slide": 25,
-    "title": "Reading the Numbers — Engagement Rate",
-    "t": 1112.9
+    "title": "GEO Tactics & Consistency",
+    "t": 1015.4
    },
    {
     "slide": 26,
-    "title": "Quick Check",
-    "t": 1169.4
+    "title": "Copywriting vs. Blog Writing",
+    "t": 1070.9
    },
    {
     "slide": 27,
-    "title": "Engagement Rate Benchmarks & Interpretation",
-    "t": 1199.9
+    "title": "Metrics & Monitoring",
+    "t": 1135
    },
    {
     "slide": 28,
-    "title": "Basic Campaign Math",
-    "t": 1254.4
+    "title": "Reading the Numbers — Engagement Rate",
+    "t": 1146.8
    },
    {
     "slide": 29,
     "title": "Quick Check",
-    "t": 1311.5
+    "t": 1203.3
    },
    {
     "slide": 30,
-    "title": "Social Listening & Monitoring",
-    "t": 1335.4
+    "title": "Engagement Rate Benchmarks & Interpretation",
+    "t": 1233.8
    },
    {
     "slide": 31,
-    "title": "Risk & Compliance",
-    "t": 1378.8
+    "title": "Practice Lab · Engagement Rate",
+    "t": 1289.4
    },
    {
     "slide": 32,
-    "title": "Crisis Response on Social Media",
-    "t": 1391.8
+    "title": "Basic Campaign Math",
+    "t": 1299.3
    },
    {
     "slide": 33,
-    "title": "Copyright, Image Rights & Permissions",
-    "t": 1439.1
+    "title": "Quick Check",
+    "t": 1356.5
    },
    {
     "slide": 34,
-    "title": "Endorsement & Disclosure Rules",
-    "t": 1516.1
+    "title": "Practice Lab · Campaign Math",
+    "t": 1380.3
    },
    {
     "slide": 35,
-    "title": "Legal Advertising & UPL Rules",
-    "t": 1571
+    "title": "Social Listening & Monitoring",
+    "t": 1388.6
    },
    {
     "slide": 36,
-    "title": "Capstone",
-    "t": 1623.1
+    "title": "Risk & Compliance",
+    "t": 1432
    },
    {
     "slide": 37,
-    "title": "Final Timed Evaluation & Capstone Checklist",
-    "t": 1633
+    "title": "Crisis Response on Social Media",
+    "t": 1445
    },
    {
     "slide": 38,
-    "title": "Practice Lab",
-    "t": 1671.7
+    "title": "Copyright, Image Rights & Permissions",
+    "t": 1492.3
+   },
+   {
+    "slide": 39,
+    "title": "Endorsement & Disclosure Rules",
+    "t": 1569.3
+   },
+   {
+    "slide": 40,
+    "title": "Legal Advertising & UPL Rules",
+    "t": 1624.2
+   },
+   {
+    "slide": 41,
+    "title": "Capstone",
+    "t": 1676.3
+   },
+   {
+    "slide": 42,
+    "title": "Final Timed Evaluation & Capstone Checklist",
+    "t": 1686.2
+   },
+   {
+    "slide": 43,
+    "title": "Practice Lab · Marketing Plan",
+    "t": 1724.9
+   },
+   {
+    "slide": 44,
+    "title": "Practice Lab · Crisis Roleplay",
+    "t": 1735.1
+   },
+   {
+    "slide": 45,
+    "title": "Practice Lab · Live Simulation",
+    "t": 1751.9
    }
   ]
  }
