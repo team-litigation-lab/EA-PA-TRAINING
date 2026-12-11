@@ -116,6 +116,16 @@
     });
   }
   window.eapaLabLayout = {refresh};
+  // the last activity's bottom button goes where the bar's does, so it says the same: "Return to Day N"
+  if(typeof wizardNavHtml === "function"){
+    const __nav = wizardNavHtml;
+    wizardNavHtml = window.wizardNavHtml = function(){
+      // (a lab drawn without its day, Day 7's, sent this button to the Practice Lab page: it goes to its day, as the bar's does)
+      const html = __nav.apply(this, arguments), d = (toolState && toolState.wizardDayId) || dayOf(tool());
+      return d ? html.replace(/onclick="goto\('practice'\)">✓ Return to Progress/, `onclick="returnToLessonCard(${d})">✓ Return to Progress`)
+                     .replace(/✓ Return to Progress/, `✓ Return to Day ${d}`) : html;
+    };
+  }
   const __go = window.wizardGoTo;
   wizardGoTo = window.wizardGoTo = function(){ const r = __go.apply(this, arguments); refresh(); return r; };
   const __after = window.afterRender;

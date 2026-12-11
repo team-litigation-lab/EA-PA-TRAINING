@@ -1,7 +1,7 @@
 // 🧭 Practice Lab activity pages are laid out like the practice player (js/eapa-lab-layout.js): a breadcrumb bar
 // (Back to the Practice Lab · PRACTICE LAB · DAY N · ACTIVITY k OF n · name, with Save and Return to Day N), the day's
 // activities listed on the left with their status, the open one highlighted, and the activity's title and pills on top.
-// Every lab, at a laptop's 1366×768 and on a phone: no sideways scroll. Clicking an activity in the list opens it, and a
+// The last activity's button returns to the day, as the bar's does. Every lab, at a laptop's 1366×768 and on a phone: no sideways scroll. Clicking an activity in the list opens it, and a
 // graded activity says so.
 // Usage: node .github/scripts/lab-layout.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
@@ -45,6 +45,9 @@ const failures = []; const fail = m => failures.push(m);
       if (r.title !== r.label || !/Activity 2 of/.test(r.pills) || !/One try/.test(r.pills)) fail(`${tag}: the activity's title and pills should open the panel: ${JSON.stringify([r.title, r.pills])}`);
       if (!r.every) fail(`${tag}: no "Every activity" link under the list`);
       if (r.sw > r.w) fail(`${tag}: the page scrolls sideways at 1366 (${r.sw}px)`);
+      // the last activity's bottom button goes back to its day, as the bar's Return to Day N does (Day 7's lab is drawn without its day)
+      const last = await page.evaluate(() => { wizardGoTo(toolState.wizardLabels.length - 1); const x = document.querySelector('.wizard-nav .btn-primary'); return { text: x.innerText.trim(), on: x.getAttribute('onclick') }; });
+      if (!last.text.includes(`Return to Day ${r.d}`) || last.on !== `returnToLessonCard(${r.d})`) fail(`${tag}: the last activity's button should be "Return to Day ${r.d}" and go there: ${JSON.stringify(last)}`);
     }
 
     // clicking an activity in the list opens it; a graded one says so
