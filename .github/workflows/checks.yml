@@ -130,6 +130,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/trip-sites.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: Day 5's Family Trip to Spain is booked on the flight, train, hotel and car sites with a day-by-day itinerary, every detail graded
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/family-trip.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: A Crisis Roleplay's one try lasts until its debrief is graded
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

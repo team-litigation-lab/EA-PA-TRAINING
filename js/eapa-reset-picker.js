@@ -18,7 +18,7 @@ const ACTIONS = {
   generateProactiveTasks: [3, "Proactive EA Tasks (generated)"], proactiveTaskList: [3, "Proactive EA Tasks"], reviewTripCrisis: [3, "Travel & the Trip That Breaks"], bookingDesk: [3, "Booking Desk"],
   tmPushback: [4, "Prioritize the Day"], reviewOutboundCalls: [4, "Prospect Call Log"], reviewLeadGenPlan: [4, "Lead Generation Practice"],
   endIntakeCallDebrief: [4, "Live Intake Call Simulator"], emailOutreachSim: [4, "Email Outreach Simulator"],
-  reviewI5Binder: [5, "Home Binder"],
+  reviewI5Binder: [5, "Home Binder"], familyTrip: [5, "Family Trip: Spain"],
   checkC6Recovery: [6, "Recovery Memo"], d6crSendChat: [6, "Crisis Roleplay"], reviewComplianceAuditResponse: [6, "Compliance Audit Simulation"], checkC6FlMemo: [6, "Florida Satellite Office"],
   checkSoa: [7, "Trust Ledger Reconciliation"], submitAttnDetail: [7, "Attention to Detail Test"],
   reviewAi8Containment: [8, "Contain the Leak"], reviewCrisisRecommendation: [8, "Recommendation & Action Plan"], reviewCrisisClient: [8, "The Client Conversation"],

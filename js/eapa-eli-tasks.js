@@ -38,6 +38,7 @@
     // Day 5
     "Classify the Risk": [E, "My family's exposed in ways I haven't had time to look at. Sort the risks for me: what's serious, what's minor."],
     "Match the Strategy": [E, "For each risk, tell me what we do about it: avoid it, reduce it, insure it or accept it. One line each."],
+    "Family Trip: Spain": [E, "Sarah's sending you our Spain trip for spring break. Book all of it for the four of us, on my personal card, and put the days together for her. Watch the connections and the kids' details: I'm not sorting out a missed flight in Madrid with an eight-year-old and a five-year-old."],
     "Home Binder": [E, "Build the home binder: the vendors, the policies, the contacts, so the house runs whether I'm here or not."],
     // Day 6
     "Compliance Risk": [E, "Check our licenses across the states before something lapses. Tell me what's off and what it puts at risk."],

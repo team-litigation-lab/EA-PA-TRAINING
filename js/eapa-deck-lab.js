@@ -28,7 +28,7 @@ const ACTIVITIES = {
   forcemultiplier2: ["ACT Email", "Anticipate the Real Need", "Prompt Engineering", "The Full Scenario", "Inbox Triage", "Live Simulation"],
   calendar: ["ACT Email", "Calendar Conflict Resolver", "Daily Briefing Prompt", "Proactive EA Tasks", "Travel & the Trip That Breaks", "Booking Desk", "Crisis Roleplay", "Live Simulation"],
   coldcalling4: ["ACT Email", "Prioritize the Day", "Prospect Call Log", "Lead Generation Practice", "Live Intake Call Simulator", "Email Outreach Simulator", "Crisis Roleplay", "Live Simulation"],
-  insurance5: ["ACT Email", "Classify the Risk", "Match the Strategy", "Home Binder", "Crisis Roleplay", "Live Simulation"],
+  insurance5: ["ACT Email", "Classify the Risk", "Match the Strategy", "Home Binder", "Family Trip: Spain", "Crisis Roleplay", "Live Simulation"],
   projectcompliance6: ["ACT Email", "Compliance Risk", "Operational Warning Signs", "Recovery Memo", "Crisis Roleplay", "Compliance Audit Simulation", "Florida Satellite Office", "Live Simulation"],
   financial: ["ACT Email", "Trust Ledger Reconciliation", "Invoice & Bill Audit", "Invoice Follow-Up", "Attention to Detail Test", "Crisis Roleplay", "Live Simulation"],
   accessincident8: ["ACT Email", "Least-Privilege Access Audit", "Verify Before You Disclose", "Contain the Leak", "The Firm Is Exposed — Size It", "Recommendation & Action Plan", "The Client Conversation", "Crisis Roleplay", "Live Simulation"],
@@ -58,7 +58,7 @@ const AFTER_TOPIC = {
   coldcalling4: { "Prospect Call Log": "Cold Calling, Appointment Setting & Lead Generation", "Lead Generation Practice": "Verifying a Working Lead",
     "Live Intake Call Simulator": "Handling Sales Objections Beyond the Script", "Email Outreach Simulator": "Email Outreach End-to-End: Research, Write, Follow Up" },
   insurance5: { "Home Binder": "Home Binder: Format, Security & Maintenance", "Classify the Risk": "The PA Risk Management Framework",
-    "Match the Strategy": "The Four Core Risk Strategies" },
+    "Match the Strategy": "The Four Core Risk Strategies", "Family Trip: Spain": "Lifestyle & Personal Support" },
   projectcompliance6: { "Compliance Risk": "Corporate Recordkeeping & Minute Books", "Compliance Audit Simulation": "Other Relevant Compliance Frameworks", "Florida Satellite Office": "Business Licensing & Permits",
     "Recovery Memo": "Stakeholder Communication During Project Delays", "Operational Warning Signs": "The KPI Dashboard Template" },
   financial: { "Trust Ledger Reconciliation": "Trust Account Reconciliation Discipline", "Invoice & Bill Audit": "Pre-Bill Review: Checking an Invoice Before It Goes Out",
@@ -329,7 +329,7 @@ if(typeof moduleCard === "function"){
    passed, and a result just submitted. Every lab activity saves its mark when graded (.github/scripts/deck-lab.cjs). */
 /* An activity added to a lab after a trainee had graded every other activity of it (each grade dated before the activity
    shipped) doesn't hold their Knowledge Check or their lab's ✓: they finished the lab as it was. They can still do it. */
-const ADDED = { calendar: { "Booking Desk": "2026-12-04T00:00:00Z" } };
+const ADDED = { calendar: { "Booking Desk": "2026-12-04T00:00:00Z" }, insurance5: { "Family Trip: Spain": "2026-12-11T00:00:00Z" } };
 function addedLater(t, label){
   const when = (ADDED[t.id] || {})[label]; if(!when) return false;
   const p = pp(t.id), parts = (p && p.parts) || {};
