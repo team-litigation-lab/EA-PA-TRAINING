@@ -762,7 +762,7 @@ rect.svg-callout-badge{animation:none;}
    windows fall back to the stacked, scrolling layout below. */
 /* The sections are big tabs across the top (6 across), so all twelve show at once with no scrolling; the pane fills the rest. */
 .cp-shell{display:flex;flex-direction:column;gap:12px;}
-.cp-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;overflow:visible;flex:none;}
+.cp-rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;overflow:visible;flex:none;}
 .cp-rail button{
   display:flex;align-items:center;justify-content:center;text-align:center;min-height:50px;
   background:#fff;border:1px solid var(--line);border-radius:10px;
@@ -3793,8 +3793,8 @@ const CLIENT_PROFILE_DOC = [
   {section:"Travel Preferences", items:[
     "Aisle seat, near the front of the cabin, every time.",
     "Zero connecting flights — direct only, regardless of cost difference.",
-    "Frequent traveler pass: Global Entry (TSA PreCheck included). His Known Traveler Number is kept in his secure travel profile; add it to every domestic and international booking so PreCheck prints on the boarding pass. Never send it by email or text.",
-    "Airline and hotel loyalty numbers are in the same travel profile; use his programs when the fare and schedule are equal, never at the cost of a direct flight.",
+    "Global Entry (TSA PreCheck): his Known Traveler Number on every booking. Never send it by email or text.",
+    "Use his loyalty programs when fare and schedule are equal, never over a direct flight. Numbers: Memberships & Loyalty Numbers.",
     "Home airport: LaGuardia (LGA). For Washington, D.C., fly into Reagan National (DCA), not Dulles, unless he asks.",
     "Rental cars (only when he says he'll drive): a full-size sedan on his Crestline Express membership; decline the collision damage waiver (the firm's corporate Amex covers it) and prepaid fuel; return it to the same location.",
     "No redeye the night before a court appearance or a major client meeting; he lands the evening before.",
@@ -3805,6 +3805,17 @@ const CLIENT_PROFILE_DOC = [
     "Itinerary: one page in his inbox the evening before departure, with confirmation numbers, addresses, the driver and the backup flight.",
     "Monitor delays proactively; have a rebooking ready before he has to ask.",
     "Based in New York City (Eastern time); recurring travel to Washington D.C., London, and Singapore."
+  ]},
+  {section:"Memberships & Loyalty Numbers", items:[
+    "Known Traveler Number (Global Entry · TSA PreCheck): 157204983. On every flight booking; never sent by email or text.",
+    "Meridian Air SkyPass (Gold): MX7Q4K29. His current airline account.",
+    "Old Meridian Air SkyPass: MX7Q4K92. Closed March 2025: never use it.",
+    "Northbound Rewards (airline): NB 30491 776.",
+    "Halden Honors (hotels, Diamond): 4418 2096 731.",
+    "Rowan Rewards (hotels): RW-882103.",
+    "Crestline Express (car rental): CX58210477. He skips the counter.",
+    "Firm Amex Corporate •••• 4417 for all firm travel; Personal Visa •••• 8890 for personal use only, never firm travel.",
+    "Type each number exactly as written here, and check it on the booking before you confirm: one transposed digit and the points, PreCheck or status don't apply."
   ]},
   {section:"Inbox Preferences", items:[
     "BLUF only — bottom line and required action at the top of every message.",
