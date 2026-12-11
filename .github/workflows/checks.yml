@@ -126,6 +126,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/booking-desk.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: Day 3's Travel & the Trip That Breaks is booked on the flight, hotel and ride sites, traps and all
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/trip-sites.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: A Crisis Roleplay's one try lasts until its debrief is graded
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
