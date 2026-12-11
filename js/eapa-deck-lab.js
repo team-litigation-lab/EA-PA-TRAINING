@@ -58,7 +58,7 @@ const AFTER_TOPIC = {
   coldcalling4: { "Prospect Call Log": "Cold Calling, Appointment Setting & Lead Generation", "Lead Generation Practice": "Verifying a Working Lead",
     "Live Intake Call Simulator": "Handling Sales Objections Beyond the Script", "Email Outreach Simulator": "Email Outreach End-to-End: Research, Write, Follow Up" },
   insurance5: { "Home Binder": "Home Binder: Format, Security & Maintenance", "Classify the Risk": "The PA Risk Management Framework",
-    "Match the Strategy": "The Four Core Risk Strategies", "Family Trip: Spain": "Lifestyle & Personal Support" },
+    "Match the Strategy": "The Four Core Risk Strategies", "Family Trip: Spain": "International Travel Risk & Duty of Care" },
   projectcompliance6: { "Compliance Risk": "Corporate Recordkeeping & Minute Books", "Compliance Audit Simulation": "Other Relevant Compliance Frameworks", "Florida Satellite Office": "Business Licensing & Permits",
     "Recovery Memo": "Stakeholder Communication During Project Delays", "Operational Warning Signs": "The KPI Dashboard Template" },
   financial: { "Trust Ledger Reconciliation": "Trust Account Reconciliation Discipline", "Invoice & Bill Audit": "Pre-Bill Review: Checking an Invoice Before It Goes Out",
