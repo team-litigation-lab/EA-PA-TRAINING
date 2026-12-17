@@ -1,7 +1,8 @@
 // 🧭 Practice Lab activity pages are laid out like the practice player (js/eapa-lab-layout.js): a breadcrumb bar
-// (Back to the Practice Lab · PRACTICE LAB · DAY N · ACTIVITY k OF n · name, with Save and Return to Day N), the day's
+// (PRACTICE LAB · DAY N · ACTIVITY k OF n · name, with Save; no way back up there), the day's
 // activities listed on the left with their status, the open one highlighted, and the activity's title and pills on top.
-// The last activity's button returns to the day, as the bar's does. Every lab, at a laptop's 1366×768 and on a phone: no sideways scroll. Clicking an activity in the list opens it, and a
+// The one way back is at the activity's foot: "← Back to Progress" beside "← Previous", and "✓ Back to Progress" on the
+// last activity, both to the day. Every lab, at a laptop's 1366×768 and on a phone: no sideways scroll. Clicking an activity in the list opens it, and a
 // graded activity says so.
 // Usage: node .github/scripts/lab-layout.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
@@ -26,6 +27,8 @@ const failures = []; const fail = m => failures.push(m);
         const items = [...document.querySelectorAll('.ll-side .ll-item')];
         return { d, n: ls.length, label: ls[1],
           crumb: (document.querySelector('.ll-crumbs') || {}).innerText || '',
+          backs: [...document.querySelectorAll('#app button, #app a')].filter(vis).map(b => b.innerText.trim()).filter(t => /^(←|✓)?\s*(Back to|Return to)/.test(t)),
+          prog: (() => { const x = document.querySelector('.wizard-screen:not([style*="none"]) .wizard-nav .nav-progress') || [...document.querySelectorAll('.wizard-nav .nav-progress')].find(vis); return x ? x.getAttribute('onclick') : null; })(),
           hero: vis(document.querySelector('.lab-hero')), tabs: vis(document.querySelector('.wizard-tabs')),
           side: vis(document.querySelector('.ll-side')), sideH: (document.querySelector('.ll-side-h') || {}).innerText || '',
           items: items.map(b => b.querySelector('.ll-t b').innerText), active: items.findIndex(b => b.classList.contains('active')),
@@ -34,8 +37,10 @@ const failures = []; const fail = m => failures.push(m);
           every: vis(document.querySelector('.ll-every')), sw: document.documentElement.scrollWidth, w: innerWidth };
       });
       const tag = `${id} (Day ${r.d})`;
-      if (!/Back to the Practice Lab/.test(r.crumb) || !new RegExp(`Day ${r.d}`, 'i').test(r.crumb) || !/Activity 2 of/i.test(r.crumb) || !r.crumb.includes(r.label)) fail(`${tag}: the breadcrumb bar should read Back to the Practice Lab · Practice Lab · Day ${r.d} · Activity 2 of ${r.n} · ${r.label}: ${JSON.stringify(r.crumb)}`);
-      if (!r.crumb.includes(`Return to Day ${r.d}`) || !/Save/.test(r.crumb)) fail(`${tag}: the bar should keep Save and Return to Day ${r.d}: ${JSON.stringify(r.crumb)}`);
+      if (!new RegExp(`Day ${r.d}`, 'i').test(r.crumb) || !/Activity 2 of/i.test(r.crumb) || !r.crumb.includes(r.label)) fail(`${tag}: the breadcrumb bar should read Practice Lab · Day ${r.d} · Activity 2 of ${r.n} · ${r.label}: ${JSON.stringify(r.crumb)}`);
+      if (/Back to|Return to/.test(r.crumb) || !/Save/.test(r.crumb)) fail(`${tag}: the bar should keep Save and have no way back (it is at the foot): ${JSON.stringify(r.crumb)}`);
+      if (JSON.stringify(r.backs) !== JSON.stringify(['← Back to Progress'])) fail(`${tag}: the page should have one way back, "← Back to Progress": ${JSON.stringify(r.backs)}`);
+      if (r.prog !== `returnToLessonCard(${r.d})`) fail(`${tag}: "← Back to Progress" should go to Day ${r.d}: ${JSON.stringify(r.prog)}`);
       if (r.hero) fail(`${tag}: the big lab hero is still shown`);
       if (r.tabs) fail(`${tag}: the old pill tabs are still shown above the activity`);
       if (!r.side || r.sideH.toLowerCase() !== `day ${r.d}'s activities`) fail(`${tag}: no "Day ${r.d}'s activities" list on the left: ${JSON.stringify(r.sideH)}`);
@@ -45,9 +50,12 @@ const failures = []; const fail = m => failures.push(m);
       if (r.title !== r.label || !/Activity 2 of/.test(r.pills) || !/One try/.test(r.pills)) fail(`${tag}: the activity's title and pills should open the panel: ${JSON.stringify([r.title, r.pills])}`);
       if (!r.every) fail(`${tag}: no "Every activity" link under the list`);
       if (r.sw > r.w) fail(`${tag}: the page scrolls sideways at 1366 (${r.sw}px)`);
-      // the last activity's bottom button goes back to its day, as the bar's Return to Day N does (Day 7's lab is drawn without its day)
-      const last = await page.evaluate(() => { wizardGoTo(toolState.wizardLabels.length - 1); const x = document.querySelector('.wizard-nav .btn-primary'); return { text: x.innerText.trim(), on: x.getAttribute('onclick') }; });
-      if (!last.text.includes(`Return to Day ${r.d}`) || last.on !== `returnToLessonCard(${r.d})`) fail(`${tag}: the last activity's button should be "Return to Day ${r.d}" and go there: ${JSON.stringify(last)}`);
+      // the last activity's bottom button goes back to its day (Day 7's lab is drawn without its day), and is the only way back
+      const last = await page.evaluate(() => { wizardGoTo(toolState.wizardLabels.length - 1);
+        const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+        const x = [...document.querySelectorAll('.wizard-nav .btn-primary')].find(vis) || document.querySelector('.wizard-nav .btn-primary');
+        return { text: x.innerText.trim(), on: x.getAttribute('onclick'), progs: [...document.querySelectorAll('.wizard-nav .nav-progress')].filter(vis).length }; });
+      if (!last.text.includes('Back to Progress') || last.on !== `returnToLessonCard(${r.d})` || last.progs) fail(`${tag}: the last activity's one button should be "✓ Back to Progress" and go to Day ${r.d}: ${JSON.stringify(last)}`);
     }
 
     // clicking an activity in the list opens it; a graded one says so

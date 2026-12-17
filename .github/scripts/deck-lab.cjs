@@ -2,7 +2,7 @@
 // 1. eapaDeckLab.ACTIVITIES names every lab's activities as the lab itself does (toolState.wizardLabels once it is open).
 // 2. A day's deck has one slide per activity of its Practice Lab, each right after the topic it practices (the rest at
 //    the end), and a saved place moves with its slide; ▶ Start opens the lab on that activity, and the
-//    lab's "← Back to Day N" comes back to the same slide, which then shows the activity's grade.
+//    lab's "← Back to Progress" comes back to the same slide, which then shows the activity's grade.
 // 3. The day card has no ✓ Finish Training (☰ Topics and ▶ Video share the row); a day whose Knowledge Check is passed but
 //    whose Practice Lab is not done says so and is not Completed; with both done it is Completed.
 // Usage: node .github/scripts/deck-lab.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
@@ -79,9 +79,9 @@ const failures = []; const fail = (m) => failures.push(m);
     const on = await page.evaluate(() => [state.view, state.toolId, toolState.wizardLabels[toolState.wizardIndex || 0]]);
     if (JSON.stringify(on) !== JSON.stringify(['tool', 'dossier1', 'ACT Email'])) fail(`▶ Start should open the lab on its activity: ${JSON.stringify(on)}`);
     await page.evaluate(() => bumpPracticeProgress('dossier1', 88)); await page.waitForTimeout(300);
-    await page.click('.nav-back'); await page.waitForTimeout(800);
+    await page.locator('.wizard-nav .nav-progress:visible').first().click(); await page.waitForTimeout(800);
     const back = await page.evaluate(() => [state.view, state.lessonSlide, (document.querySelector('.edl-state') || {}).textContent || '']);
-    if (back[0] !== 'day' || back[1] !== at || !/88%/.test(back[2])) fail(`← Back should return to the activity's slide with its grade: ${JSON.stringify(back)}`);
+    if (back[0] !== 'day' || back[1] !== at || !/88%/.test(back[2])) fail(`← Back to Progress should return to the activity's slide with its grade: ${JSON.stringify(back)}`);
 
     // 3. the card: no Finish Training; complete only with the Knowledge Check and the Practice Lab
     await page.evaluate(() => { state.progress[1] = { done: true, score: 90, history: [] }; state.progress[2] = { done: true, score: 90, history: [] }; goto('dashboard'); });

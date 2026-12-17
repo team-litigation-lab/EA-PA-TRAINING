@@ -1,6 +1,6 @@
 /* Practice Lab activity pages, laid out like the Settlement & Liens practice player (2026-12-11).
-   A slim breadcrumb bar ("← Back to the Practice Lab · PRACTICE LAB · DAY 3 · ACTIVITY 2 OF 4 · …",
-   with Save, Lessons in a new tab and Return to Day N on the right) replaces the big navy hero.
+   A slim breadcrumb bar ("PRACTICE LAB · DAY 3 · ACTIVITY 2 OF 4 · …", with Save and Lessons in a new tab on the
+   right) replaces the big navy hero. The one way back is "← Back to Progress" at the activity's foot (2026-12-17).
    The day's activities sit in a list on the left: numbered, each with its status (Not started /
    ✓ Graded · N%), the open one in navy with an orange number; "🧪 Every activity" goes back to the
    Practice Lab. The main panel opens with the activity's title, centred, and its pills.
@@ -45,11 +45,11 @@
     const tpl = document.createElement("template"); tpl.innerHTML = html;
     const acts = tpl.content.querySelector(".lab-hero-actions");
     const d = dayOf(t);
-    if(acts) acts.querySelectorAll("button").forEach(b => { if(/Return to Progress/.test(b.textContent) && d) b.innerHTML = `Return to Day ${d}`; });
+    // one way back, at the foot of the activity (← Back to Progress): the bar keeps the breadcrumb, Save and Lessons in a new tab
+    if(acts) acts.querySelectorAll("button").forEach(b => { if(/Return to (Progress|Day)/.test(b.textContent)) b.remove(); });
     return `
     <nav class="ll-crumbs" aria-label="Where you are">
       <div class="ll-path">
-        <a class="ll-back" onclick="goto('practice')">&larr; Back to the Practice Lab</a>
         <span class="ll-trail"><span>Practice Lab</span>${d ? `<span>Day ${d}</span>` : ""}<span id="llCrumbN"></span><b id="llCrumbName">${E(t.title)}</b></span>
       </div>
       <div class="lab-hero-actions ll-actions">${acts ? acts.innerHTML : ""}</div>
@@ -82,6 +82,7 @@
   /* 3. keep the list, the bar and the pills in step with the open activity and its grades */
   function refresh(){
     if(state.view !== "tool") return;
+    const slot = document.getElementById("navBackSlot"); if(slot && slot.innerHTML) slot.innerHTML = "";   // the way back is at the foot
     const t = tool(); if(!t) return;
     const ls = labels(), n = ls.length, i = idx();
     const nEl = document.getElementById("llCrumbN"), nameEl = document.getElementById("llCrumbName");
@@ -116,14 +117,18 @@
     });
   }
   window.eapaLabLayout = {refresh};
-  // the last activity's bottom button goes where the bar's does, so it says the same: "Return to Day N"
+  // the activity's foot is the one way back: "← Back to Progress" beside "← Previous", and on the last activity
+  // "✓ Back to Progress". It goes to the day (to the slide the lab was opened from, js/eapa-deck-lab.js), or to the
+  // Practice Lab for a lab drawn without its day.
   if(typeof wizardNavHtml === "function"){
     const __nav = wizardNavHtml;
     wizardNavHtml = window.wizardNavHtml = function(){
-      // (a lab drawn without its day, Day 7's, sent this button to the Practice Lab page: it goes to its day, as the bar's does)
       const html = __nav.apply(this, arguments), d = (toolState && toolState.wizardDayId) || dayOf(tool());
-      return d ? html.replace(/onclick="goto\('practice'\)">✓ Return to Progress/, `onclick="returnToLessonCard(${d})">✓ Return to Progress`)
-                     .replace(/✓ Return to Progress/, `✓ Return to Day ${d}`) : html;
+      const go = d ? `returnToLessonCard(${d})` : `goto('practice')`;
+      if(/✓ Return to Progress/.test(html))
+        return html.replace(/&larr; Back<\/button>/, "&larr; Previous</button>")
+                   .replace(/onclick="[^"]*">✓ Return to Progress/, `onclick="${go}">✓ Back to Progress`);
+      return html.replace(/(<button[^>]*>)&larr; Back<\/button>/, `<span class="ll-navl"><button type="button" class="btn btn-ghost nav-progress" onclick="${go}">&larr; Back to Progress</button>$1&larr; Previous</button></span>`);
     };
   }
   const __go = window.wizardGoTo;
@@ -149,6 +154,7 @@
 .ll-actions .lab-save-status{color:#1F7A4A;font-size:12.5px;font-weight:700;}
 .ll-actions .lab-hbtn{background:#fff;color:var(--navy);border:1px solid var(--line);font-weight:700;}
 .ll-actions .lab-hbtn:hover{border-color:var(--orange);color:var(--navy);}
+.ll-navl{display:inline-flex;gap:8px;flex-wrap:wrap;}
 .ll-actions .lab-hbtn:last-child{background:var(--navy);color:#fff;border-color:var(--navy);}
 .ll-actions .lab-hbtn:last-child:hover{background:var(--orange);border-color:var(--orange);color:#fff;}
 .lab-shell.ll-shell{padding:0 !important;background:transparent !important;border:none !important;box-shadow:none !important;backdrop-filter:none !important;}
