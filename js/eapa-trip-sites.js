@@ -180,7 +180,7 @@ function inner(){
     <div class="bd-url"><span>🔒</span>${E(cur[3])}</div>
     <div class="bd-site ts-site-${cur[0]}"><div class="bd-brand">${cur[1]} ${cur[2]}</div>${cur[0] === "air" ? airHtml() : cur[0] === "hotel" ? hotelHtml() : rideHtml()}</div></div>`;
 }
-function draw(){ const el = document.getElementById("tsRoot"); if(el) el.innerHTML = inner(); }
+function draw(){ const el = document.getElementById("tsRoot"); if(el) el.innerHTML = inner(); deskRefresh(); }
 function pick(leg, id, fare){ const a = S().air; a[leg] = id; a[leg + "Fare"] = fare; if(leg === "out") a.outSeat = ""; writeFlights(); save(); draw(); }
 function seat(id){ S().air.outSeat = id; writeFlights(); save(); draw(); }
 function hotel(id, rate){
@@ -194,7 +194,7 @@ function ride(k){
   const t = T(); t.gt = t.gt || {}; t.gt[k] = Object.assign(t.gt[k] || {}, {mode: x.mode, time: x.time, from: x.from, to: x.to || ""});
   save(); draw();
 }
-function tab(k){ S().tab = k; save(); draw(); }
+function tab(k){ S().tab = k; S().step = k; save(); draw(); }
 document.addEventListener("change", ev => { const el = ev.target; if(!el || !el.dataset || !el.dataset.ts) return;
   const ks = el.dataset.ts.split("."); let o = S(); ks.slice(0, -1).forEach(k => { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = el.value; save(); draw(); });
 
@@ -214,19 +214,169 @@ tripHardChecks = window.tripHardChecks = function(){
   return r;
 };
 
-/* ---------- the activity: the sites in place of the form ---------- */
-function sitesSection(){
-  const t = tripState();
-  return `<h3 class="trip-h">1–3. Book the flights, the hotel and every ride</h3>
-    <p class="ts-lead">Search and book on the three sites the way you would for him. Nothing is marked right or wrong: hold every option against his schedule and the firm's policy above, especially the connections, the overnight flights and the change rules.</p>
-    <div class="bd-app ts-app" id="tsRoot">${inner()}</div>
-    <label class="trip-lbl">Why these flights, and if anything breaks the cap, the seat rule or the nonstop rule, the reason you'd put on file</label>
-    <textarea id="tripFlightWhy" class="trip-why" oninput="tripNote('flightWhy', this.value)">${E(t.flightWhy || "")}</textarea>
-    <label class="trip-lbl">The rides: who's booked, the confirmation details he needs, and what happens if the flight is late</label>
-    <textarea class="trip-why" oninput="tripField('gt.notes', this.value)">${E(((tripEntry().gt) || {}).notes || "")}</textarea>
-    <label class="trip-lbl">Why this hotel: distance, what he eats, and what happens to the booking if the trip moves</label>
-    <textarea id="tripHotelWhy" class="trip-why" oninput="tripNote('hotelWhy', this.value)">${E(t.hotelWhy || "")}</textarea>
-    `;
+/* ---------- 🧳 the Travel Desk: the simulator, on its own full screen ----------
+   (the owner: "use the spaces on both sides … this should be a simulated travel flight scheduling page so we have to separate
+   the instructions page … for the trainee to experience the feel of flight scheduling and travel planning and coordination")
+   The activity page is the brief: Elias's email, the trip as booked so far, Check My Trip Plan and the night-before crisis.
+   The booking happens in the Travel Desk, a full-screen tool over the page: the steps on the left (flights, hotel, ground
+   transport, Thursday's day sheet, the reasons on file), the sites in the middle, and on the right his week as a schedule,
+   Wednesday to Friday, with his fixed commitments and everything booked drawn on it as it's booked (nothing is marked right
+   or wrong: the trainee reads the overlaps), and the brief one tab away. */
+const STEPS = [["air", "✈", "Flights", "Out Wednesday, home Friday"], ["hotel", "🏨", "Hotel", "Two nights near the Keller Center"], ["ride", "🚘", "Ground transport", "Every leg on the ground"],
+  ["day", "🗓", "Thursday day sheet", "Hearing morning, hour by hour"], ["notes", "📝", "Reasons on file", "Why these choices"]];
+const DAYS3 = ["Wednesday", "Thursday", "Friday"];
+const mm = s => { if(!s) return null; const [h, m] = String(s).split(":").map(Number); return isFinite(h) ? h * 60 + (m || 0) : null; };
+const H0 = 5, H1 = 24, PX = 40;   // the schedule runs 5 AM to midnight, 40px an hour
+function stepDone(k){
+  const t = T(), d = t.day || {};
+  if(k === "air") return outBooked() && backBooked();
+  if(k === "hotel") return hotelBooked();
+  if(k === "ride") return ridesBooked();
+  if(k === "day") return ["wake", "arrive", "prep", "debrief"].every(x => d[x]);
+  if(k === "notes") return !!(String(t.flightWhy || "").trim() && String(t.hotelWhy || "").trim() && String((t.gt || {}).notes || "").trim());
+  return false;
+}
+function stepLine(k){
+  const t = T(), g = t.gt || {}, d = t.day || {};
+  if(k === "air") return outBooked() ? `${E(t.fl.name)} · ${E(t.fl.day || "")} ${t12(t.fl.dep)}${backBooked() ? ` · home ${t12(t.ret.dep)}` : " · no flight home yet"}` : "Not booked";
+  if(k === "hotel") return hotelBooked() ? `${E(t.ht.name)} · $${E(t.ht.rate)}/night` : "Not booked";
+  if(k === "ride") { const n = ["in", "thu", "out"].filter(x => (g[x] || {}).mode).length; return `${n} of 3 legs booked`; }
+  if(k === "day") { const n = ["wake", "arrive", "prep", "debrief"].filter(x => d[x]).length; return `${n} of 4 times set`; }
+  if(k === "notes") { const n = [t.flightWhy, (g.notes), t.hotelWhy].filter(x => String(x || "").trim()).length; return `${n} of 3 written`; }
+  return "";
+}
+// his week: the fixed commitments, then everything booked
+function weekItems(){
+  const t = T(), g = t.gt || {}, d = t.day || {}, out = [];
+  const add = (day, a, b, label, kind) => { if(a == null) return; out.push({day, a, b: b == null ? a + 30 : b, label, kind}); };
+  add("Wednesday", 9 * 60, 10 * 60 + 30, "Client call (in New York)", "fix");
+  add("Thursday", 8 * 60 + 30, 9 * 60, "Check-in by 8:30", "fix soft");
+  add("Thursday", 9 * 60, 11 * 60, "Arbitration hearing · Keller Center", "fix");
+  add("Friday", 14 * 60, 15 * 60, "Mr. Reyes · client meeting", "fix");
+  const fl = (f, day, name) => { if(!f || !f.dep) return; const a = mm(f.dep), b = mm(f.arr), next = b != null && b < a;
+    if(next){ add(day, a, 24 * 60, `✈ ${name} departs ${t12(f.dep)}`, "fly"); const nd = DAYS3[DAYS3.indexOf(day) + 1]; if(nd) add(nd, 0, b, `✈ lands ${t12(f.arr)}`, "fly"); }
+    else add(day, a, b, `✈ ${name} ${t12(f.dep)} – ${t12(f.arr)}`, "fly"); };
+  if(outBooked()) fl(t.fl, t.fl.day || "Wednesday", t.fl.name);
+  if(backBooked()) fl(t.ret, "Friday", t.ret.name);
+  [["in", "Wednesday", "Ride to the hotel"], ["thu", "Thursday", "Car to the Keller Center"], ["out", "Friday", "Ride to the airport"]].forEach(([k, day, n]) => {
+    const x = g[k] || {}; if(x.mode && x.time){ const a = mm(x.time); add(day, a, a + 40, `🚘 ${n} · ${t12(x.time)}`, "ride"); } });
+  [["wake", "Car collects him"], ["arrive", "At the Keller Center"], ["prep", "Run-through"], ["debrief", "Debrief"]].forEach(([k, n]) => {
+    if(d[k]){ const a = mm(d[k]); add("Thursday", a, a + 20, `🗓 ${n} · ${t12(d[k])}`, "plan"); } });
+  return out;
+}
+function weekHtml(){
+  const items = weekItems(), t = T(), H = (H1 - H0) * PX;
+  const hours = []; for(let h = H0 + 1; h <= H1; h += 2) hours.push(h);
+  const y = m => (Math.max(m, H0 * 60) - H0 * 60) / 60 * PX;
+  const col = day => {
+    const mine = items.filter(i => i.day === day && i.b > H0 * 60), bands = mine.filter(i => /soft/.test(i.kind)), marks = mine.filter(i => i.kind === "plan");
+    const its = mine.filter(i => !bands.includes(i) && !marks.includes(i)).sort((p, q) => p.a - q.a), lanes = [];
+    const placed = its.map(i => { let l = lanes.findIndex(end => end <= i.a); if(l < 0){ l = lanes.length; lanes.push(0); } lanes[l] = i.b; return {i, l}; });
+    const n = Math.max(1, lanes.length);
+    const early = items.filter(i => i.day === day && i.b <= H0 * 60);
+    return `<div class="td-day"><div class="td-day-h">${day.slice(0, 3)}</div><div class="td-day-b" style="height:${H}px">
+      ${early.map(i => `<div class="td-ev td-${i.kind.split(" ")[0]} td-early" title="${E(i.label)}">${E(i.label)}</div>`).join("")}
+      ${bands.map(i => `<div class="td-band" style="top:${y(i.a)}px;height:${y(i.b) - y(i.a)}px" title="${E(i.label)}"><span>${E(i.label)}</span></div>`).join("")}
+      ${marks.map(i => `<div class="td-mark" style="top:${y(i.a)}px" title="${E(i.label)}"></div>`).join("")}
+      ${placed.map(({i, l}) => `<div class="td-ev td-${i.kind.replace(" ", " td-")}" style="top:${y(i.a)}px;height:${Math.max(16, y(i.b) - y(i.a))}px;left:calc(${l * 100 / n}% + 2px);width:calc(${100 / n}% - 4px)" title="${E(i.label)}">${E(i.label)}</div>`).join("")}
+    </div></div>`;
+  };
+  const hotel = hotelBooked() ? `🏨 ${E(t.ht.name)} · Wednesday and Thursday nights` : "🏨 No hotel booked";
+  return `<div class="td-week"><div class="td-hours" style="height:${H}px">${hours.map(h => `<span style="top:${(h - H0) * PX}px">${h === 24 ? "12 AM" : t12(pad(h) + ":00")}</span>`).join("")}</div>
+    ${DAYS3.map(col).join("")}</div>
+    <p class="td-stay">${hotel}</p>
+    <p class="td-key"><span class="td-ev td-fix">Fixed</span><span class="td-ev td-fly">Flight</span><span class="td-ev td-ride">Ride</span><span class="td-ev td-plan">Day sheet (the orange marks)</span></p>`;
+}
+function briefHtml(){
+  return `<div class="td-brief"><b>${E(TRIP_BRIEF.title)}</b><p>${E(TRIP_BRIEF.text)}</p>
+    <h5>Fixed: these don't move</h5><ul>${TRIP_BRIEF.anchors.map(a => `<li>${E(a)}</li>`).join("")}</ul>
+    <h5>Firm policy and how he travels</h5><ul>${TRIP_BRIEF.policy.map(a => `<li>${E(a)}</li>`).join("")}</ul></div>`;
+}
+function dayHtml(){
+  const t = T(), d = t.day || {}, g = t.gt || {};
+  return `<div class="td-pane"><h3>🗓 Thursday, hour by hour</h3><p class="td-sub">Lay out hearing morning with the travel time in it, not around it. The hearing is the one time you can't change.
+    ${hotelBooked() ? `He's staying at <b>${E(t.ht.name)}</b> (${E(t.ht.walk)} min from the Keller Center).` : "No hotel booked yet."} ${(g.thu || {}).mode ? `Thursday's ride: <b>${E(g.thu.mode)}</b>${g.thu.time ? " at " + t12(g.thu.time) : ""}.` : "Thursday's ride isn't booked yet."}</p>
+    <div class="td-sheet">${TRIP_DAY_BLOCKS.map(b => `<div class="td-row"><div><b>${E(b.label)}</b>${b.hint ? `<span>${E(b.hint)}</span>` : ""}</div>
+      ${b.fixed ? `<span class="td-fixed">${E(b.fixed)}</span>` : `<input type="time" value="${E(d[b.id] || "")}" onchange="tripDay('${b.id}', this.value); EAPATripSites.refresh()">`}</div>`).join("")}</div></div>`;
+}
+function notesHtml(){
+  const t = T();
+  const ta = (id, label, val, on, ph) => `<label class="td-lbl">${label}</label><textarea ${id ? `id="${id}" ` : ""}class="td-why" placeholder="${E(ph)}" oninput="${on}; EAPATripSites.refreshNav()">${E(val || "")}</textarea>`;
+  return `<div class="td-pane"><h3>📝 The reasons on file</h3><p class="td-sub">What you'd put on the trip file for him and the firm: why these choices, and anything that breaks a policy and the reason it has to.</p>
+    ${ta("tripFlightWhy", "Why these flights, and if anything breaks the cap, the seat rule or the nonstop rule, the reason you'd put on file", t.flightWhy, "tripNote('flightWhy', this.value)", "Why these flights…")}
+    ${ta("", "The rides: who's booked, the confirmation details he needs, and what happens if the flight is late", (t.gt || {}).notes, "tripField('gt.notes', this.value)", "Who's booked, and if the flight is late…")}
+    ${ta("tripHotelWhy", "Why this hotel: distance, what he eats, and what happens to the booking if the trip moves", t.hotelWhy, "tripNote('hotelWhy', this.value)", "Why this hotel…")}
+    <div class="td-done"><button type="button" class="bd-btn bd-buy" onclick="EAPATripSites.close(true)">✓ Done: back to the brief to check the plan</button></div></div>`;
+}
+function meters(){
+  const t = T(), fare = outBooked() ? +t.fl.fare || 0 : 0, rate = hotelBooked() ? +t.ht.rate || 0 : 0;
+  return `<span class="td-meter"><small>Airfare (round trip)</small><b>${fare ? "$" + fare : "—"}</b><em>cap $750</em></span>
+    <span class="td-meter"><small>Hotel (a night)</small><b>${rate ? "$" + rate : "—"}</b><em>cap $320</em></span>`;
+}
+function navHtml(){
+  const cur = S().step || "air";
+  return STEPS.map(([k, ic, n, sub], i) => `<button type="button" class="td-step${k === cur ? " on" : ""}${stepDone(k) ? " ok" : ""}" onclick="EAPATripSites.go('${k}')">
+    <i>${stepDone(k) ? "✓" : i + 1}</i><span><b>${ic} ${n}</b><small>${stepLine(k)}</small></span></button>`).join("");
+}
+function mainHtml(){
+  const cur = S().step || "air";
+  if(cur === "day") return dayHtml();
+  if(cur === "notes") return notesHtml();
+  return `<div class="bd-app ts-app" id="tsRoot">${inner()}</div>`;
+}
+function deskHtml(){
+  const rail = S().rail || "week";
+  return `<div class="td-top"><div class="td-brand"><b>🧳 Travel Desk</b><span>Thorne &amp; Partners · Elias Thorne · Chicago arbitration, Wednesday to Friday</span></div>
+      <div class="td-meters" id="tdMeters">${meters()}</div>
+      <button type="button" class="td-close" onclick="EAPATripSites.close()">✕ Back to the brief</button></div>
+    <div class="td-grid"><nav class="td-nav" id="tdNav">${navHtml()}</nav>
+      <main class="td-main" id="tdMain">${mainHtml()}</main>
+      <aside class="td-rail"><div class="td-rtabs"><button type="button" class="${rail === "week" ? "on" : ""}" onclick="EAPATripSites.rail('week')">🗓 His week</button><button type="button" class="${rail === "brief" ? "on" : ""}" onclick="EAPATripSites.rail('brief')">📧 The brief</button></div>
+        <div class="td-rbody" id="tdRail">${rail === "week" ? weekHtml() : briefHtml()}</div></aside></div>`;
+}
+let watch = null;
+function open(step){
+  const s = S(); if(step) s.step = step; if(!s.step) s.step = "air"; if(["air", "hotel", "ride"].includes(s.step)) s.tab = s.step; save();
+  let el = document.getElementById("tdApp");
+  if(!el){ el = document.createElement("div"); el.id = "tdApp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Travel Desk"); document.body.appendChild(el); }
+  el.innerHTML = deskHtml(); document.body.classList.add("td-open");
+  clearInterval(watch); watch = setInterval(() => { if(!document.getElementById("tdBoard")) close(); }, 800);
+}
+function close(toCheck){
+  clearInterval(watch); const el = document.getElementById("tdApp"); if(el) el.remove(); document.body.classList.remove("td-open");
+  const b = document.getElementById("tdBoard"); if(b) b.innerHTML = boardInner();
+  if(toCheck){ const c = document.querySelector('[onclick="checkTripPlan()"]'); if(c) c.scrollIntoView({block: "center", behavior: "smooth"}); }
+}
+function go(k){ const s = S(); s.step = k; if(["air", "hotel", "ride"].includes(k)) s.tab = k; save(); const m = document.getElementById("tdMain"); if(m){ m.innerHTML = mainHtml(); m.scrollTop = 0; } deskRefresh(); }
+function rail(k){ S().rail = k; save(); const r = document.getElementById("tdRail"); if(r) r.innerHTML = k === "week" ? weekHtml() : briefHtml();
+  document.querySelectorAll("#tdApp .td-rtabs button").forEach((b, i) => b.classList.toggle("on", (i === 0) === (k === "week"))); }
+function refreshNav(){ const n = document.getElementById("tdNav"); if(n) n.innerHTML = navHtml(); }
+function deskRefresh(){
+  if(!document.getElementById("tdApp")) return;
+  refreshNav(); const m = document.getElementById("tdMeters"); if(m) m.innerHTML = meters();
+  if((S().rail || "week") === "week"){ const r = document.getElementById("tdRail"); if(r) r.innerHTML = weekHtml(); }
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape" && document.getElementById("tdApp")) close(); });
+
+/* ---------- the activity page: the brief, and the trip as booked so far ---------- */
+function boardInner(){
+  const t = T(), g = t.gt || {}, d = t.day || {};
+  const tile = (k, ic, title, body, ok) => `<button type="button" class="td-tile${ok ? " ok" : ""}" onclick="EAPATripSites.open('${k}')"><span class="td-tile-h">${ic} ${title}<em>${ok ? "✓ Done" : "To do"}</em></span><span class="td-tile-b">${body}</span></button>`;
+  const fl = f => `${E(f.name)}<small>${E(f.day || "Friday")} · ${t12(f.dep)} – ${t12(f.arr)}${f.from ? ` · ${E(f.from)} → ${E(f.to)}` : ""}</small>`;
+  const rides = [["in", "Airport → hotel"], ["thu", "Hotel → Keller Center"], ["out", "Friday → airport"]].map(([k, n]) => `<small>${n}: ${(g[k] || {}).mode ? `${E(g[k].mode)}${g[k].time ? " · " + t12(g[k].time) : ""}` : "not booked"}</small>`).join("");
+  return `<div class="td-board-h"><div><b>The trip so far</b><span>Everything is booked in the Travel Desk: the flights, the hotel, every ride, Thursday's day sheet and the reasons on file.</span></div>
+      <button type="button" class="td-launch" onclick="EAPATripSites.open()">🧳 Open the Travel Desk</button></div>
+    <div class="td-tiles">
+      ${tile("air", "✈", "Flight out", outBooked() ? fl(t.fl) + (t.fl.seat ? `<small>Seat: ${E(t.fl.seat)}</small>` : "") : "Not booked", outBooked())}
+      ${tile("air", "✈", "Flight home", backBooked() ? fl(Object.assign({day: "Friday"}, t.ret)) : "Not booked", backBooked())}
+      ${tile("hotel", "🏨", "Hotel", hotelBooked() ? `${E(t.ht.name)}<small>$${E(t.ht.rate)} a night · ${t.ht.cancel === "free" ? "free cancellation" : "non-refundable"}</small>` : "Not booked", hotelBooked())}
+      ${tile("ride", "🚘", "Ground transport", rides, ridesBooked())}
+      ${tile("day", "🗓", "Thursday day sheet", `${["wake", "arrive", "prep", "debrief"].filter(x => d[x]).length} of 4 times set<small>Hearing 9:00 AM (fixed)</small>`, stepDone("day"))}
+      ${tile("notes", "📝", "Reasons on file", stepLine("notes"), stepDone("notes"))}
+    </div>`;
+}
+function boardSection(){
+  return `<h3 class="trip-h">1–4. Book the trip in the Travel Desk</h3><div class="td-board" id="tdBoard">${boardInner()}</div>`;
 }
 const __wiz = renderToolWizard;
 renderToolWizard = window.renderToolWizard = function(dayId, parts){
@@ -234,16 +384,16 @@ renderToolWizard = window.renderToolWizard = function(dayId, parts){
     parts = parts.map(p => {
       if(!p || p.label !== LABEL || typeof p.html !== "string") return p;
       let html = p.html;
-      const a = html.indexOf('<h3 class="trip-h">1. Identify the flights</h3>'), b = html.indexOf('<h3 class="trip-h">4. Thursday');
+      const a = html.indexOf('<h3 class="trip-h">1. Identify the flights</h3>'), b = html.indexOf('<button class="btn btn-primary" style="margin-top:14px;" onclick="checkTripPlan()">');
       if(a < 0 || b < 0) return p;
-      html = html.slice(0, a) + sitesSection() + html.slice(b);
-      html = html.replace(/<b>search real options<\/b>[\s\S]*?the flight out and home/, "<b>book it on the three sites below</b>, then put in front of him the flight out and home");
+      html = html.slice(0, a) + boardSection() + html.slice(b);
+      html = html.replace(/<b>search real options<\/b>[\s\S]*?the flight out and home/, "<b>open the 🧳 Travel Desk and book it there</b>, then put in front of him the flight out and home");
       return Object.assign({}, p, {html});
     });
   }
   return __wiz.call(this, dayId, parts);
 };
-window.EAPATripSites = {pick, seat, hotel, ride, tab, draw, OUT, BACK, HOTELS, state: S};
+window.EAPATripSites = {pick, seat, hotel, ride, tab, draw, open, close, go, rail, refresh: deskRefresh, refreshNav, OUT, BACK, HOTELS, state: S};
 
 const st = document.createElement("style"); st.id = "eapa-trip-sites"; st.textContent = `
 .ts-app .bd-f{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:4px !important;margin:0 !important;font:700 14px 'Inter',sans-serif !important;}
@@ -269,6 +419,65 @@ const st = document.createElement("style"); st.id = "eapa-trip-sites"; st.textCo
 .ts-leg-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;font:800 15.5px 'Inter',sans-serif;} .ts-leg-h span{font:700 13.5px 'Inter',sans-serif;color:#1F7A3E;}
 .ts-modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-bottom:8px;} .ts-modes .bd-radio{margin:0;} .ts-modes .bd-radio.ts-on{border-color:#4A5568;background:#F3F4F7;}
 @media(max-width:760px){.ts-fl-main{grid-template-columns:1fr;} .ts-fares{grid-template-columns:1fr;}}
+/* 🧳 the Travel Desk: full screen, over the page */
+body.td-open{overflow:hidden;}
+#tdApp{position:fixed;inset:0;z-index:10000;background:#EEF1F6;display:flex;flex-direction:column;font-family:'Inter',sans-serif;color:#1E2340;}
+.td-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 18px;background:#1E2340;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2);}
+.td-brand{display:flex;flex-direction:column;flex:1;min-width:220px;} .td-brand b{font:800 19px 'Inter',sans-serif;} .td-brand span{font:600 13.5px 'Inter',sans-serif;color:#C9CEE3;}
+.td-meters{display:flex;gap:8px;}
+.td-meter{display:flex;flex-direction:column;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:4px 12px;min-width:120px;}
+.td-meter small{font:700 11.5px 'Inter',sans-serif;color:#C9CEE3;text-transform:uppercase;letter-spacing:.04em;} .td-meter b{font:800 17px 'Inter',sans-serif;} .td-meter em{font:600 12px 'Inter',sans-serif;font-style:normal;color:#F3C28F;}
+.td-close{font:800 15px 'Inter',sans-serif;background:#DB8437;color:#fff;border:none;border-radius:9px;padding:10px 16px;cursor:pointer;}
+.td-grid{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 380px;}
+.td-nav{background:#fff;border-right:1px solid #DCE1EC;padding:14px 10px;display:flex;flex-direction:column;gap:6px;overflow:auto;}
+.td-step{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1.5px solid transparent;background:transparent;border-radius:10px;padding:9px 10px;cursor:pointer;color:#1E2340;}
+.td-step i{flex:0 0 26px;height:26px;border-radius:50%;background:#E6E9F2;display:flex;align-items:center;justify-content:center;font:800 13px 'Inter',sans-serif;font-style:normal;}
+.td-step b{display:block;font:800 15px 'Inter',sans-serif;} .td-step small{display:block;font:600 12.5px/1.35 'Inter',sans-serif;color:#5A6078;margin-top:2px;}
+.td-step.on{background:#EEF1FA;border-color:#1E2340;} .td-step.ok i{background:#1F7A3E;color:#fff;}
+.td-main{overflow:auto;padding:16px 18px;}
+.td-main .bd-browser{max-width:none;}
+.td-rail{background:#fff;border-left:1px solid #DCE1EC;display:flex;flex-direction:column;min-height:0;}
+.td-rtabs{display:flex;border-bottom:1px solid #DCE1EC;} .td-rtabs button{flex:1;font:800 14.5px 'Inter',sans-serif;padding:11px 8px;border:none;background:#F6F7FB;color:#5A6078;cursor:pointer;border-bottom:3px solid transparent;}
+.td-rtabs button.on{background:#fff;color:#1E2340;border-bottom-color:#DB8437;}
+.td-rbody{flex:1;overflow:auto;padding:12px 12px 16px;}
+.td-week{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr));gap:4px;}
+.td-hours{position:relative;margin-top:26px;} .td-hours span{position:absolute;right:4px;transform:translateY(-50%);font:700 10.5px 'Inter',sans-serif;color:#7A8099;white-space:nowrap;}
+.td-day-h{text-align:center;font:800 13px 'Inter',sans-serif;color:#1E2340;height:22px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em;}
+.td-day-b{position:relative;background:repeating-linear-gradient(180deg,#F6F7FB 0,#F6F7FB 79px,#E6E9F2 79px,#E6E9F2 80px);border-radius:6px;}
+.td-ev{position:absolute;border-radius:5px;padding:2px 5px;font:700 11px/1.25 'Inter',sans-serif;overflow:hidden;box-sizing:border-box;border-left:3px solid;}
+.td-fix{background:#E3E6F3;border-color:#1E2340;color:#1E2340;} .td-fix.td-soft{background:repeating-linear-gradient(135deg,#F1F2F9 0,#F1F2F9 5px,#E6E8F3 5px,#E6E8F3 10px);border-left-style:dashed;}
+.td-fly{background:#DDF1F6;border-color:#1B8AA6;color:#0E4C5C;} .td-ride{background:#ECEDEF;border-color:#4A5568;color:#2A3140;} .td-plan{background:#FBEBDB;border-color:#DB8437;color:#7A4110;}
+.td-early{position:static;margin-bottom:3px;}
+.td-band{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(30,35,64,.06) 0,rgba(30,35,64,.06) 5px,rgba(30,35,64,.13) 5px,rgba(30,35,64,.13) 10px);border-top:1.5px dashed #1E2340;}
+.td-band span{position:absolute;right:3px;top:1px;font:700 10px 'Inter',sans-serif;color:#1E2340;}
+.td-mark{position:absolute;right:0;width:38%;height:0;border-top:2.5px solid #DB8437;z-index:2;}
+.td-mark::before{content:"";position:absolute;right:-1px;top:-5px;width:8px;height:8px;border-radius:50%;background:#DB8437;}
+.td-stay{margin:10px 0 6px;font:700 13.5px 'Inter',sans-serif;color:#3B2A4F;background:#F3EEF8;border-radius:8px;padding:6px 10px;}
+.td-key{display:flex;flex-wrap:wrap;gap:6px;margin:0;} .td-key .td-ev{position:static;}
+.td-brief{font:600 14.5px/1.5 'Inter',sans-serif;} .td-brief b{font:800 15.5px 'Inter',sans-serif;} .td-brief p{margin:6px 0 10px;}
+.td-brief h5{margin:10px 0 4px;font:800 13px 'Inter',sans-serif;color:#B05F1C;text-transform:uppercase;letter-spacing:.05em;} .td-brief ul{margin:0;padding-left:18px;} .td-brief li{margin:3px 0;}
+.td-pane{background:#fff;border:1px solid #DCE1EC;border-radius:12px;padding:18px 20px;}
+.td-pane h3{margin:0 0 6px;font:800 20px 'Inter',sans-serif;color:#1E2340;} .td-sub{margin:0 0 14px;font:600 15px/1.5 'Inter',sans-serif;color:#454B63;}
+.td-sheet{display:flex;flex-direction:column;gap:8px;}
+.td-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #E1E5EE;border-radius:10px;padding:10px 14px;}
+.td-row b{display:block;font:800 15.5px 'Inter',sans-serif;} .td-row span{display:block;font:600 13.5px 'Inter',sans-serif;color:#5A6078;}
+.td-row input{font:700 16px 'Inter',sans-serif;padding:7px 10px;border:1.5px solid #B9C1D3;border-radius:8px;} .td-fixed{font:800 16px 'Inter',sans-serif !important;color:#1E2340 !important;background:#E3E6F3;border-radius:8px;padding:7px 12px;}
+.td-lbl{display:block;font:800 15px 'Inter',sans-serif;margin:14px 0 6px;}
+.td-why{width:100%;min-height:96px;font:600 15px/1.5 'Inter',sans-serif;padding:10px 12px;border:1.5px solid #B9C1D3;border-radius:9px;resize:vertical;box-sizing:border-box;}
+.td-done{margin-top:16px;display:flex;justify-content:flex-end;}
+/* the brief page's board */
+.td-board{border:1.5px solid #D5DCE8;border-radius:14px;background:#fff;padding:16px 18px;margin-bottom:16px;}
+.td-board-h{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px;}
+.td-board-h b{display:block;font:800 18px 'Inter',sans-serif;color:#1E2340;} .td-board-h span{font:600 15px 'Inter',sans-serif;color:#454B63;}
+.td-launch{font:800 17px 'Inter',sans-serif;background:#1E2340;color:#fff;border:none;border-radius:11px;padding:13px 22px;cursor:pointer;box-shadow:0 6px 16px -8px rgba(30,35,64,.7);} .td-launch:hover{background:#DB8437;}
+.td-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;}
+.td-tile{display:flex;flex-direction:column;gap:6px;text-align:left;border:1.5px solid #E1E5EE;border-radius:11px;background:#FAFBFD;padding:11px 13px;cursor:pointer;color:#1E2340;font:700 15px/1.4 'Inter',sans-serif;}
+.td-tile:hover{border-color:#1E2340;} .td-tile.ok{border-color:#A7D8B8;background:#F6FBF8;}
+.td-tile-h{display:flex;justify-content:space-between;gap:8px;font:800 15.5px 'Inter',sans-serif;} .td-tile-h em{font:800 12.5px 'Inter',sans-serif;font-style:normal;color:#B05F1C;} .td-tile.ok .td-tile-h em{color:#1F7A3E;}
+.td-tile-b small{display:block;font:600 13.5px 'Inter',sans-serif;color:#5A6078;}
+@media(max-width:1180px){.td-grid{grid-template-columns:210px minmax(0,1fr);} .td-rail{grid-column:1 / -1;border-left:none;border-top:1px solid #DCE1EC;max-height:60vh;}}
+@media(max-width:760px){#tdApp{overflow:auto;} .td-grid{display:block;} .td-nav{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid #DCE1EC;} .td-step{flex:0 0 200px;}
+  .td-main{overflow:visible;padding:10px;} .td-rail{max-height:none;} .td-meters{width:100%;} .td-meter{flex:1;min-width:0;}}
 `;
 document.head.appendChild(st);
 })();
