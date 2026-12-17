@@ -1,7 +1,10 @@
 // 🇪🇸 Day 5's Family Trip: Spain (js/eapa-family-trip.js): the Thornes' spring break booked on simulated sites:
-//  · it's an activity of Day 5's lab right after the Home Binder, with Sarah's email, the family travel file and five tabs
-//    (Farefinder, Vía Rápida, StayFinder, Crestline Europe, the itinerary), and the traps on offer (a 50-minute Lisbon
-//    connection, a London self-transfer, a flight after 9:00 PM, a family room that sleeps three);
+//  · it's an activity of Day 5's lab right after the Home Binder: the page is the brief (Sarah's email, the trip so far as
+//    tiles, Send); the booking happens in the 🧳 Travel Desk, a full-screen simulator over it (five steps, the five sites:
+//    Farefinder, Vía Rápida, StayFinder, Crestline Europe, the itinerary; the ten days as booked and the family travel
+//    file beside them), with the traps on offer (a 50-minute Lisbon connection, a London self-transfer, a flight after
+//    9:00 PM, a family room that sleeps three);
+//  · closing the desk shows the bookings on the page's tiles; leaving the page closes it;
 //  · a trainee booking everything right, through the sites' own forms (fares, passport details, the 2-4-2 seat maps,
 //    meals, the allergy, the train, three hotels, the car, every day written, the checklist), scores 100%, and it
 //    survives a reload;
@@ -16,16 +19,21 @@ const failures = [], fail = m => failures.push(m);
 const RUN = Date.now().toString(36).replace(/[^a-z]/g, '').slice(-5) || 'x';
 async function open(page){
   await page.evaluate(async () => { goto('tool', 'insurance5'); await new Promise(r => setTimeout(r, 600)); wizardGoTo(toolState.wizardLabels.indexOf('Family Trip: Spain')); });
-  await page.waitForSelector('#ftRoot .bd-browser', { timeout: 15000 });
+  await page.waitForSelector('#ftBoard .td-launch', { timeout: 15000 });
+  if (await page.$('#ftRoot .bd-browser')) fail('the booking sites are still on the brief page');
+  await page.click('#ftBoard .td-launch');
+  await page.waitForSelector('#ftDesk #ftSite .bd-browser', { timeout: 10000 });
+  await page.evaluate(() => EAPAFamilyTrip.tab('air'));
 }
-const R = '#ftRoot ';
+const closeDesk = page => page.evaluate(() => EAPAFamilyTrip.close());
+const R = '#ftDesk ';
 const F = (page, p, v) => page.fill(`${R}[data-ft="${p}"]`, v);
 const S = (page, p, v) => page.selectOption(`${R}[data-ft="${p}"]`, v);
 const tab = (page, k) => page.evaluate(k => EAPAFamilyTrip.tab(k), k);
 async function seats(page, leg, ids){
   for (const [who, id] of ids){
     await page.evaluate(w => EAPAFamilyTrip.who(w), who);
-    const ok = await page.evaluate(([leg, id]) => { const maps = [...document.querySelectorAll('#ftRoot .ft-plane')], m = maps[leg === 'out' ? 0 : 1];
+    const ok = await page.evaluate(([leg, id]) => { const maps = [...document.querySelectorAll('#ftDesk .ft-plane')], m = maps[leg === 'out' ? 0 : 1];
       const b = m && [...m.querySelectorAll('.bd-seat')].find(x => x.title === id); if (!b || b.disabled) return false; b.click(); return true; }, [leg, id]);
     if (!ok) fail(`seat ${id} on the ${leg} flight could not be chosen`);
   }
@@ -93,14 +101,20 @@ async function book(page, wrong){
     await signIn(page, 'Family', 'Trip', 'FT' + RUN);
     await page.evaluate(() => { window.__noToast = []; const t = window.toast; window.toast = m => { window.__noToast.push(m); return t && t(m); }; });
     await open(page);
-    const shown = await page.evaluate(() => { const r = document.getElementById('ftRoot'), txt = r.innerText, L = toolState.wizardLabels;
-      return {after: L[L.indexOf('Family Trip: Spain') - 1], tabs: r.querySelectorAll('.bd-tab').length, lisbon: /50 m in Lisbon/.test(txt), london: /self-transfer/i.test(txt), late: /10:15 PM/.test(txt), vault: !!r.querySelector('.ft-vault'), sarah: /Sarah Thorne/.test(txt)}; });
+    await page.evaluate(() => EAPAFamilyTrip.rail('file'));
+    const shown = await page.evaluate(() => { const r = document.getElementById('ftDesk'), txt = r.innerText, L = toolState.wizardLabels, b = r.getBoundingClientRect();
+      return {after: L[L.indexOf('Family Trip: Spain') - 1], tabs: r.querySelectorAll('.bd-tab').length, steps: r.querySelectorAll('.td-step').length, full: b.width >= innerWidth - 2 && b.height >= innerHeight - 2 && getComputedStyle(r).position === 'fixed',
+        lisbon: /50 m in Lisbon/.test(txt), london: /self-transfer/i.test(txt), late: /10:15 PM/.test(txt), vault: !!r.querySelector('.ft-vault'), sarah: /Sarah Thorne/.test(document.getElementById('ftRoot').innerText)}; });
+    await page.evaluate(() => EAPAFamilyTrip.rail('trip'));
+    if (!shown.full) fail('the Travel Desk does not fill the screen');
+    if (shown.steps !== 5) fail(`expected 5 steps in the Travel Desk, got ${shown.steps}`);
+    if ((await page.$$('#ftDesk .ft-tl-d')).length !== 10) fail("the Travel Desk doesn't show the ten days");
     if (shown.after !== 'Home Binder') fail('the activity does not follow the Home Binder: after ' + shown.after);
     if (shown.tabs !== 5) fail(`expected 5 site tabs, got ${shown.tabs}`);
     if (!shown.lisbon || !shown.london || !shown.late) fail('a trap flight is missing (Lisbon connection, London self-transfer, the 10:15 PM)');
     if (!shown.vault || !shown.sarah) fail("the family travel file or Sarah's email is missing");
     // can't send with nothing booked
-    if (!(await page.$(`${R}.bd-submit .bd-buy[disabled]`))) fail('Send is open before anything is booked');
+    if (!(await page.$(`#ftRoot .bd-submit .bd-buy[disabled]`))) fail('Send is open before anything is booked');
 
     const b = await book(page, false);
     if (b.booked.length !== 4) fail('not everything booked: ' + b.booked.join(', ') + ' · ' + JSON.stringify(await page.evaluate(() => window.__noToast)));
@@ -116,11 +130,16 @@ async function book(page, wrong){
     if (kept.score !== 100 || !kept.booked) fail(`after a reload: ${kept.score}%, booked ${kept.booked}`);
     // the itinerary shows what's booked
     await tab(page, 'plan');
-    const plan = await page.evaluate(() => document.getElementById('ftRoot').innerText);
+    const plan = await page.evaluate(() => document.querySelector('#ftDesk #ftSite').innerText + document.getElementById('ftRail').innerText);
     if (!/MA 66/.test(plan) || !/AVE 2093/.test(plan) || !/Halden Gran Vía/.test(plan)) fail("the itinerary doesn't show the bookings");
+    // closing the desk shows the bookings on the brief page
+    await closeDesk(page);
+    const board = await page.evaluate(() => ({desk: !!document.getElementById('ftDesk'), ok: document.querySelectorAll('#ftBoard .td-tile.ok').length, txt: document.getElementById('ftBoard').innerText}));
+    if (board.desk) fail('the Travel Desk did not close');
+    if (board.ok !== 5 || !/MA 66/.test(board.txt) || !/Halden Gran Vía/.test(board.txt)) fail(`the brief page's tiles don't show the bookings (${board.ok} of 5 done)`);
     // send: one try
-    await page.click(`${R}.bd-submit .bd-buy`);
-    await page.waitForSelector(`${R}.bd-result`, { timeout: 10000 });
+    await page.click(`#ftRoot .bd-submit .bd-buy`);
+    await page.waitForSelector(`#ftRoot .bd-result`, { timeout: 10000 });
     const after = await page.evaluate(() => ({res: EAPAFamilyTrip.state.result && EAPAFamilyTrip.state.result.score, prog: (((state.practiceProgress || {}).insurance5 || {}).parts || {})['Family Trip: Spain'],
       locked: !document.querySelector('#ftRoot .bd-submit')}));
     if (after.res !== 100) fail('the result is ' + after.res);
@@ -131,6 +150,9 @@ async function book(page, wrong){
     await page.evaluate(async () => { EAPAFamilyTrip.state = null; await storeSet('family-trip', null); });
     await page.evaluate(() => EAPAFamilyTrip.load()); await open(page);
     await book(page, true);
+    // leaving the page closes the desk
+    await page.evaluate(() => goto('dashboard')); await page.waitForTimeout(1200);
+    if (await page.$('#ftDesk')) fail('the Travel Desk stays open after leaving the page');
     const w = await page.evaluate(() => EAPAFamilyTrip.grade().items.filter(x => !x.ok).map(x => x.msg));
     const want = [/flight to Madrid/, /isn't refundable where/, /To Madrid: the seats/, /flights aren't on the card/, /Seville: the dates, the guests or the room/, /waiver was declined/, /passport call is wrong/];
     for (const re of want) if (!w.some(m => re.test(m))) fail('the wrong trip passes ' + re);
