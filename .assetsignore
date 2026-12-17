@@ -6,5 +6,8 @@ index.ts
 .git
 .github
 .assetsignore
+.gitignore
+.wrangler
+.dev.vars
 node_modules
 build
