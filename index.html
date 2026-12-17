@@ -7355,7 +7355,7 @@ function startUpdateChecks(){
   setInterval(()=>{ if(updatePendingBuild) tryAutoUpdate(); }, 15000);
   document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ if(updatePendingBuild) tryAutoUpdate(); else if(Date.now()-lastUpdateCheckAt >= 60000) checkForUpdate(); } });
   checkForUpdate();   // records this page's deployment id straight away
-  setTimeout(checkForUpdate, 20000);
+  setTimeout(()=>{ if(document.visibilityState!=="hidden") checkForUpdate(); }, 20000);   // a second look, unless the tab is in the background
 }
 window.applyUpdate = applyUpdate;
 /* ---------- boot ---------- */
