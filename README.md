@@ -176,7 +176,7 @@ Lists of records (the Trainee Audit, trainee feedback, tasks) are read with `/ap
 
 ## 🗄 Where records are kept (KV and R2)
 
-The `LSH_KV` namespace is shared by every LSH course (EA/PA keys have no prefix; the others start with `ft:`, `cm:`, `pd:`, `md:`), and free Workers KV allows **1,000 writes a day** for the whole account: past that, saving fails until 00:00 UTC. A trainee's progress (`progress:<id>`, the copy of their work the portal saves a few seconds after each change) is by far the most-written record, so `worker.js` keeps it in **R2** instead (the `DOCUMENTS` binding, bucket `lshtraining`, under `eapa/`; about a million writes a month free):
+The `LSH_KV` namespace is shared by every LSH training program, the Training Portal, Ring Channel and the HR mock calls (EA/PA keys have no prefix; every other program has its own, such as `ft:`, `cm:`, `pd:`, `md:`, `ln:`, as listed in the Portal's `functions/_programs.js`), and free Workers KV allows **1,000 writes a day** for the whole account: past that, saving fails until 00:00 UTC. A trainee's progress (`progress:<id>`, the copy of their work the portal saves a few seconds after each change) is by far the most-written record, so `worker.js` keeps it in **R2** instead (the `DOCUMENTS` binding, bucket `lshtraining`, under `eapa/`; about a million writes a month free):
 
 - KV still gets a copy of each trainee's progress **at most once a day**, so the nightly backup (which exports KV) has everyone's progress from the last day. If KV's writes have run out for the day, the save still goes to R2 and the next one makes the copy.
 - Progress saved before the move, or not yet copied over, is read from KV; lists include both; deleting removes both.
@@ -227,7 +227,7 @@ node .github/scripts/splitscreen.cjs http://localhost:8787/
 
 `.github/workflows/backup.yml` runs every night (07:17 UTC ≈ 3 AM Eastern; also **Actions → Nightly backup → Run workflow**). `.github/scripts/backup.mjs` exports:
 
-- `kv-courses.json` — every key in the courses' KV namespace (`b121aa…`): EA/PA and CM progress, reviews, activities and their files (the CM course's keys start with `cm:`). EA/PA trainees' progress is kept in R2, with a copy in KV at most a day old (see "Where records are kept"), so it's in here as of the last day;
+- `kv-courses.json` — every key in the shared KV namespace (`b121aa…`): the records of every LSH program that uses it (EA/PA's have no prefix; the others start with their own, such as `ft:` or `cm:`) and of the Training Portal, Ring Channel and HR mock calls. EA/PA trainees' progress is kept in R2, with a copy in KV at most a day old (see "Where records are kept"), so it's in here as of the last day;
 - `d1-cms.sql`, `d1-portal-logins.sql`, `d1-portal-activities.sql` — the LSH CaseWorks and Training Portal databases (`wrangler d1 export`);
 
 into `lsh-backup-<date>.tar.gz`, uploads it to a Google Drive folder, deletes copies there older than 60 days, and also keeps a 14-day copy as a GitHub Actions artifact. A failed backup turns the run red (GitHub emails you). Not included: LSH CaseWorks's R2 document storage.
