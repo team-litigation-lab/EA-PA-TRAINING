@@ -264,6 +264,12 @@ The files are in `img/lesson-bg/`: `lsh-logo.png` (the standardized LSH logo, th
 
 The slide-progress dots sit inside the band, so slides keep most of their height. The band is 50–72 px tall, depending on screen height. At 1366×768 slides split into about 4% more pages than without it; at 1920×1080 there's no change.
 
+## ← One way back from a Practice Lab activity, and 🧪 Next activity
+
+**One way back.** A lab activity used to offer three ways out: *← Back to Day N* above the page, *← Back to the Practice Lab* in the breadcrumb bar and *Return to Day N* on its right. Now there is one, at the activity's foot: **← Back to Progress** beside **← Previous**, and on the last activity **✓ Back to Progress**. It goes to the day, to the slide the lab was opened from when it came from the deck (`returnToLessonCard`, `js/eapa-deck-lab.js`), or to the Practice Lab for a lab drawn without its day. The breadcrumb bar keeps the trail, 📑 Lessons in a new tab and 💾 Save; the 🧪 Every activity link under the list stays. It's `js/eapa-lab-layout.js`; `.github/scripts/lab-layout.cjs` checks that each lab has exactly one way back and where it goes.
+
+**🧪 Next activity.** **🧪 Next activity · Day N: <activity>** sits in the footers, never in the banner: the dashboard's bottom row (beside the 🎓 Certificate) and a lab's foot on its last activity (beside ✓ Back to Progress). It is the first Practice Lab activity, in day order, on a day the trainee can open, that isn't graded yet (`eapaDeckLab.labLeft`). It opens the lab on that activity from the activity's own slide (`eapaDeckLab.startFromGate`), so ← Back to Progress returns there. With every open day's activities graded, there is no button. It's `js/eapa-next-activity.js`; `.github/scripts/next-activity.cjs` checks it.
+
 ## ⧉ Side by side (every day)
 
 The Case Management course's split screen, ported here as `js/eapa-toolframe.js` and wired to what this course has. On every day, Day 1 to Day 10, the lesson stage's top bar carries **⧉ Beside the slide**: it opens that day's material in a frame on the right while the slide, its steps and its Previous / Next bar stay live on the left.
