@@ -378,24 +378,106 @@ function resultHtml(){
 /* ---------- the activity ---------- */
 const SITES = [["air", "✈", "Farefinder", "farefinder.example/trips/nyc-spain"], ["train", "🚆", "Vía Rápida", "viarapida.example/es/billetes"], ["hotel", "🏨", "StayFinder", "stayfinder.example/spain"], ["car", "🚗", "Crestline Europe", "crestline.example/es/reservations"], ["plan", "🗓", "Itinerary", "docs.example/thorne-spain-itinerary"]];
 const booked = k => k === "plan" ? DAYS.every(d => String(((B.plan || {}).days || {})[d] || "").trim().length >= 25) : !!(B[k] && B[k].booked);
-function inner(){
+/* ---------- 🧳 the Travel Desk: the booking, on its own full screen ----------
+   (the owner: "do the same travel desk for the Spain family trip", as Day 3's)
+   The activity page is the brief: Sarah's email at full width, the trip so far as tiles, and Send the plan to Sarah.
+   The booking happens in the Travel Desk over the page: the steps on the left (flights, train, hotels, car, the itinerary
+   and checklist), the sites in the middle, and on the right the ten days as booked (where they sleep, what's booked each
+   day, nothing marked right or wrong), the family travel file, or Sarah's email. */
+const STEPS = SITES.map(([k, ic, n]) => [k, ic, {air: "Flights", train: "Train", hotel: "Hotels", car: "Car", plan: "Itinerary & checklist"}[k] || n]);
+function stepLine(k){
+  const a = B.air;
+  if(k === "air"){ const n = ["out", "hop", "back"].filter(x => a[x]).length; return booked("air") ? `Booked · ${E(B.air.conf || "")}` : `${n} of 3 flights chosen`; }
+  if(k === "train"){ const t = TRAINS.find(x => x.id === B.train.id); return booked("train") ? `Booked · ${E(t ? t.num : "")}` : t ? `${E(t.num)} chosen` : "Not booked"; }
+  if(k === "hotel"){ const n = CITIES.filter(c => (B.hotel[c] || {}).id).length; return booked("hotel") ? "Booked · 3 cities" : `${n} of 3 cities chosen`; }
+  if(k === "car") return booked("car") ? `Booked · ${E((CLASSES.find(x => x[0] === B.car.cls) || [])[1] || "")}` : B.car.cls ? "Car chosen, not reserved" : "Not booked";
+  if(k === "plan"){ const days = (B.plan || {}).days || {}, n = DAYS.filter(d => String(days[d] || "").trim().length >= 25).length; return `${n} of ${DAYS.length} days written`; }
+  return "";
+}
+function meters(){
+  const a = B.air, legFare = leg => { const f = fl(leg, a[leg]), i = FK.findIndex(x => x[0] === a[leg + "Fare"]); return f && i >= 0 && f.p[i] != null ? f.p[i] * FAM.length : 0; };
+  const air = legFare("out") + legFare("hop") + legFare("back");
+  let hotel = 0, nights = 0; CITIES.forEach(c => { const h = B.hotel[c] || {}, ho = HOTELS.find(x => x.id === h.id); if(!ho) return;
+    const n = h.in && h.out ? Math.max(0, Math.round((new Date(h.out) - new Date(h.in)) / 864e5)) : 0, r = ROOMS.find(x => x[0] === h.room), rt = RATES.find(x => x[0] === h.rate);
+    hotel += (ho.base + (r ? r[3] : 0) + (rt ? rt[3] : 0)) * n; nights += n; });
+  return `<span class="td-meter"><small>Flights · 4 travelers</small><b>${air ? "$" + air.toLocaleString() : "—"}</b><em>${["out", "hop", "back"].filter(x => a[x]).length} of 3 flights</em></span>
+    <span class="td-meter"><small>Hotels</small><b>${hotel ? "€" + hotel.toLocaleString() : "—"}</b><em>${nights} of 7 nights</em></span>`;
+}
+function navHtml(){
+  return STEPS.map(([k, ic, n], i) => `<button type="button" class="td-step${k === B.tab ? " on" : ""}${booked(k) ? " ok" : ""}" onclick="EAPAFamilyTrip.tab('${k}')">
+    <i>${booked(k) ? "✓" : i + 1}</i><span><b>${ic} ${n}</b><small>${stepLine(k)}</small></span></button>`).join("");
+}
+function tripRail(){
+  return `<div class="ft-tl">${DAYS.map(d => { const b = bookedOn(d);
+    return `<div class="ft-tl-d"><div class="ft-tl-h"><b>${E(longDate(d))}</b><span>🛏 ${E(b.sleep || "no hotel booked")}</span></div>
+      ${b.items.length ? b.items.map(x => `<span class="ft-tl-i">${E(x)}</span>`).join("") : `<span class="ft-tl-none">Nothing booked</span>`}</div>`; }).join("")}</div>`;
+}
+function siteHtml(){
   const cur = SITES.find(x => x[0] === B.tab) || SITES[0];
   const body = {air: airHtml, train: trainHtml, hotel: hotelHtml, car: carHtml, plan: planHtml}[cur[0]]();
+  return `<div class="bd-browser"><div class="bd-tabs" role="tablist">${SITES.map(([k, ic, n]) => `<button type="button" role="tab" class="bd-tab${k === cur[0] ? " on" : ""}" onclick="EAPAFamilyTrip.tab('${k}')">${ic} ${n}<span class="bd-st${booked(k) ? " ok" : ""}">${booked(k) ? (k === "plan" ? "✓ Every day written" : "✓ Booked") : (k === "plan" ? "To write" : "Not booked")}</span></button>`).join("")}</div>
+      <div class="bd-url"><span>🔒</span>${E(cur[3])}</div>
+      <div class="bd-site ft-site-${cur[0]}"><div class="bd-brand">${cur[1]} ${cur[2]}</div>${body}</div></div>`;
+}
+function railBody(){ const r = B.rail || "trip"; return r === "file" ? vaultHtml() : r === "email" ? requestHtml() : tripRail(); }
+function deskHtml(){
+  const r = B.rail || "trip";
+  return `<div class="td-top"><div class="td-brand"><b>🧳 Travel Desk</b><span>Thorne household · Spain, spring break · Fri Mar 26 – Sun Apr 4, 2027 · 4 travelers</span></div>
+      <div class="td-meters" id="ftMeters">${meters()}</div>
+      <button type="button" class="td-close" onclick="EAPAFamilyTrip.close()">✕ Back to the brief</button></div>
+    <div class="td-grid ft-grid"><nav class="td-nav" id="ftNav">${navHtml()}</nav>
+      <main class="td-main"><div class="bd-app ft-app" id="ftSite">${siteHtml()}</div></main>
+      <aside class="td-rail"><div class="td-rtabs">${[["trip", "🗓 The trip"], ["file", "🔐 Family file"], ["email", "📧 Sarah"]].map(([k, n]) => `<button type="button" class="${r === k ? "on" : ""}" onclick="EAPAFamilyTrip.rail('${k}')">${n}</button>`).join("")}</div>
+        <div class="td-rbody" id="ftRail">${railBody()}</div></aside></div>`;
+}
+let watch = null;
+function open(k){
+  if(!B) return; if(k) B.tab = k; save();
+  let el = document.getElementById("ftDesk");
+  if(!el){ el = document.createElement("div"); el.id = "ftDesk"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Travel Desk"); document.body.appendChild(el); }
+  el.innerHTML = deskHtml(); document.body.classList.add("td-open");
+  clearInterval(watch); watch = setInterval(() => { if(!document.getElementById("ftRoot")) close(); }, 800);
+}
+function close(){ clearInterval(watch); const el = document.getElementById("ftDesk"); if(el) el.remove(); if(!document.getElementById("tdApp")) document.body.classList.remove("td-open"); draw(); }
+function rail(k){ B.rail = k; save(); const r = document.getElementById("ftRail"); if(r) r.innerHTML = railBody(); document.querySelectorAll("#ftDesk .td-rtabs button").forEach(b => b.classList.toggle("on", b.getAttribute("onclick").includes(`'${k}'`))); }
+document.addEventListener("keydown", e => { if(e.key === "Escape" && document.getElementById("ftDesk")) close(); });
+
+/* ---------- the activity page: the brief, the trip so far, sending it ---------- */
+function boardHtml(){
+  const a = B.air, tr = TRAINS.find(x => x.id === B.train.id), c = B.car;
+  const tile = (k, ic, title, body) => `<button type="button" class="td-tile${booked(k) ? " ok" : ""}" onclick="EAPAFamilyTrip.open('${k}')"><span class="td-tile-h">${ic} ${title}<em>${booked(k) ? "✓ Done" : "To do"}</em></span><span class="td-tile-b">${body}</span></button>`;
+  const f = (leg, n) => { const x = fl(leg, a[leg]); return `<small>${n}: ${x ? `${E(x.num)} · ${t12(x.dep)}` : "not chosen"}</small>`; };
+  return `<div class="td-board" id="ftBoard"><div class="td-board-h"><div><b>The trip so far</b><span>Everything is booked in the Travel Desk: the flights, the train, the hotels, the car, and the itinerary with the checklist.</span></div>
+      <button type="button" class="td-launch" onclick="EAPAFamilyTrip.open()">🧳 Open the Travel Desk</button></div>
+    <div class="td-tiles">
+      ${tile("air", "✈", "Flights", f("out", "To Madrid") + f("hop", "Seville → Barcelona") + f("back", "Home"))}
+      ${tile("train", "🚆", "Train", tr ? `${E(tr.num)}<small>${E(B.train.date ? longDate(B.train.date) : "no date")} · ${t12(tr.dep)} – ${t12(tr.arr)}</small>` : "Not booked")}
+      ${tile("hotel", "🏨", "Hotels", CITIES.map(ct => `<small>${ct}: ${(B.hotel[ct] || {}).id ? E((HOTELS.find(x => x.id === B.hotel[ct].id) || {}).name) : "not chosen"}</small>`).join(""))}
+      ${tile("car", "🚗", "Car", c.cls ? `${E((CLASSES.find(x => x[0] === c.cls) || [])[1] || "")}<small>${c.pickDate ? E(longDate(c.pickDate)) : "no date"}${c.pickTime ? " · " + t12(c.pickTime) + " – " + t12(c.retTime) : ""}</small>` : "Not booked")}
+      ${tile("plan", "🗓", "Itinerary & checklist", `${stepLine("plan")}<small>${(() => { const c = (B.plan || {}).check || {}, pp = c.pp || {}; return ["elias", "sarah", "leo", "maya"].filter(k => pp[k]).length + ["dog", "jfk", "mad", "epi"].filter(k => c[k]).length; })()} of 8 checklist items set</small>`)}
+    </div></div>`;
+}
+function inner(){
   const all = ["air", "train", "hotel", "car"].every(booked);
-  return `${resultHtml()}${requestHtml()}
-    <div class="bd-layout">${vaultHtml()}
-      <div class="bd-browser"><div class="bd-tabs" role="tablist">${SITES.map(([k, ic, n]) => `<button type="button" role="tab" class="bd-tab${k === cur[0] ? " on" : ""}" onclick="EAPAFamilyTrip.tab('${k}')">${ic} ${n}<span class="bd-st${booked(k) ? " ok" : ""}">${booked(k) ? (k === "plan" ? "✓ Every day written" : "✓ Booked") : (k === "plan" ? "To write" : "Not booked")}</span></button>`).join("")}</div>
-        <div class="bd-url"><span>🔒</span>${E(cur[3])}</div>
-        <div class="bd-site ft-site-${cur[0]}"><div class="bd-brand">${cur[1]} ${cur[2]}</div>${body}</div></div></div>
-    ${locked() ? "" : `<div class="bd-submit"><p>${all ? "Everything's booked. Check it against Sarah's email and the family file once more, write every day, then send it: one try." : "Book the flights, the train, the hotels and the car, write the itinerary, then send it all to Sarah."}</p>
+  return `${resultHtml()}${requestHtml()}${boardHtml()}
+    ${locked() ? "" : `<div class="bd-submit"><p>${all ? "Everything's booked. Check it against Sarah's email and the family file once more, write every day, then send it: one try." : "Book the flights, the train, the hotels and the car in the Travel Desk, write the itinerary, then send it all to Sarah."}</p>
       <button type="button" class="bd-btn bd-buy" ${all ? "" : "disabled"} onclick="EAPAFamilyTrip.submit()">Send the plan to Sarah</button></div>`}`;
 }
-function draw(){ const el = document.getElementById("ftRoot"); if(el && B) el.innerHTML = inner(); }
+function draw(){
+  if(!B) return;
+  const el = document.getElementById("ftRoot"); if(el) el.innerHTML = inner();
+  if(!document.getElementById("ftDesk")) return;
+  const site = document.getElementById("ftSite"), sy = site ? site.closest(".td-main").scrollTop : 0;
+  if(site){ site.innerHTML = siteHtml(); site.closest(".td-main").scrollTop = sy; }
+  const n = document.getElementById("ftNav"); if(n) n.innerHTML = navHtml();
+  const m = document.getElementById("ftMeters"); if(m) m.innerHTML = meters();
+  if((B.rail || "trip") === "trip"){ const r = document.getElementById("ftRail"); if(r) r.innerHTML = tripRail(); }
+}
 function partHtml(){
   if(!B) load().then(draw);
   return `<h3 class="bd-title">🇪🇸 Family Trip: Spain</h3>
-    <p class="bd-lead">Plan the Thornes' spring break: book the flights, the train, three hotels and a car on the sites below, with every detail from the <b>🔐 Family Travel File</b>, then write the itinerary day by day. Judgment counts as much as accuracy: the connections, the overnight flight, the bags, the seats, the rooms, the card.</p>
-    <div class="bd-app ft-app" id="ftRoot">${B ? inner() : `<p class="bd-note">Opening the booking sites…</p>`}</div>`;
+    <p class="bd-lead">Plan the Thornes' spring break: open the <b>🧳 Travel Desk</b> and book the flights, the train, three hotels and a car with every detail from the <b>🔐 Family Travel File</b>, then write the itinerary day by day. Judgment counts as much as accuracy: the connections, the overnight flight, the bags, the seats, the rooms, the card.</p>
+    <div class="bd-app ft-app ft-page" id="ftRoot">${B ? inner() : `<p class="bd-note">Opening the trip…</p>`}</div>`;
 }
 document.addEventListener("input", ev => { const el = ev.target; if(!el || !el.dataset || !el.dataset.ft || !B || locked()) return;
   if(el.type === "checkbox" || el.type === "radio" || el.tagName === "SELECT") return; set(el.dataset.ft, el.value); });
@@ -414,7 +496,7 @@ renderToolWizard = window.renderToolWizard = function(dayId, parts){
   }
   return __wiz.call(this, dayId, parts);
 };
-window.EAPAFamilyTrip = {fare, seat, who, train, city, room, cls, tab, book, unbook, submit, grade, load, draw, FAM, get state(){ return B; }, set state(v){ B = v; if(!v) loading = null; }};
+window.EAPAFamilyTrip = {fare, seat, who, train, city, room, cls, tab, book, unbook, submit, grade, load, draw, open, close, rail, FAM, get state(){ return B; }, set state(v){ B = v; if(!v) loading = null; }};
 
 const st = document.createElement("style"); st.id = "eapa-family-trip"; st.textContent = `
 .ft-app .bd-f{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:4px !important;margin:0 !important;}
@@ -435,6 +517,17 @@ const st = document.createElement("style"); st.id = "eapa-family-trip"; st.textC
 .ft-day textarea{width:100%;margin-top:6px;font:600 15px 'Inter',sans-serif;padding:8px 10px;border:1.5px solid #B9C1D3;border-radius:8px;resize:vertical;}
 .wizard-screen:has(#ftRoot) .eli-move{display:none !important;}
 @media(max-width:1100px){.ft-app .bd-vault,.bd-app .bd-vault{position:static;max-height:360px;}}
+#ftDesk{position:fixed;inset:0;z-index:10000;background:#EEF1F6;display:flex;flex-direction:column;font-family:'Inter',sans-serif;color:#1E2340;}
+#ftDesk .td-main .bd-browser{max-width:none;}
+#ftDesk .bd-tab{min-width:0;padding:8px 9px;font-size:14px;} #ftDesk .bd-tab .bd-st{font-size:11.5px;white-space:nowrap;}
+#ftDesk .td-rbody .bd-vault{position:static;max-height:none;border-radius:10px;}
+#ftDesk .td-rbody .bd-req{margin:0;}
+.ft-tl{display:flex;flex-direction:column;gap:8px;}
+.ft-tl-d{border:1px solid #E1E5EE;border-radius:10px;padding:8px 10px;background:#FAFBFD;}
+.ft-tl-h{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;} .ft-tl-h b{font:800 14px 'Inter',sans-serif;} .ft-tl-h span{font:700 12.5px 'Inter',sans-serif;color:#3B2A4F;}
+.ft-tl-i{display:block;font:700 12.5px/1.4 'Inter',sans-serif;background:#DDF1F6;border-left:3px solid #1B8AA6;border-radius:5px;padding:3px 7px;margin-top:4px;color:#0E4C5C;}
+.ft-tl-none{display:block;font:600 12.5px 'Inter',sans-serif;color:#8A90A6;font-style:italic;}
+@media(max-width:760px){#ftDesk{overflow:auto;} #ftDesk .bd-tab{min-width:140px;}}
 `;
 document.head.appendChild(st);
 })();
