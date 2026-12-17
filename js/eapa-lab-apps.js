@@ -48,7 +48,6 @@
     "forcemultiplier2:The Full Scenario": ["docs", "Monday plan — working draft", {doc:true}],
     "calendar:Daily Briefing Prompt": ["ai", "Tomorrow's briefing"],
     "calendar:Proactive EA Tasks": ["tasks", "This week · proactive"],
-    "calendar:Travel & the Trip That Breaks": ["docs", "Chicago arbitration — trip plan", {doc:true}],
     "coldcalling4:Prioritize the Day": ["tasks", "Monday · 8:30 AM", {second:["mail", "Re: Summary of the 40-page brief", {to:"Partner", from:"Office of Elias Thorne"}]}],
     "coldcalling4:Prospect Call Log": ["crm", "Activities · call log"],
     "coldcalling4:Lead Generation Practice": ["crm", "Leads · Data Privacy practice"],
