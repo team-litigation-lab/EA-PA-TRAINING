@@ -6933,7 +6933,10 @@ async function submitLoginInner(){
     v = clean((document.getElementById("loginNameInput")||{}).value);
   }
   if(!v){ toast("Enter your name to continue."); return; }
-  if(v.length>60 || !/^[\p{L}][\p{L}\p{M} .'\-]*$/u.test(v)){ toast("Enter your name using letters, spaces, hyphens or apostrophes (max 60 characters)."); return; }
+  // (a name the LSH Training Portal vouched for, js/portal-gate.js's hidden fields, is taken as registered there: a comma,
+  // a digit or a long name must not leave a trainee on the admin password screen)
+  const fromPortal = !!(lastEl && lastEl.type === "hidden");
+  if(!fromPortal && (v.length>60 || !/^[\p{L}][\p{L}\p{M} .'\-]*$/u.test(v))){ toast("Enter your name using letters, spaces, hyphens or apostrophes (max 60 characters)."); return; }
   const isNewSession = !state.traineeId;
   const batchInput = document.getElementById("loginBatchInput");
   const batchVal = batchInput ? batchInput.value.trim() : "";
