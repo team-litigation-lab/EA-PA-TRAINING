@@ -96,6 +96,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/admin-scorecard.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: A trainee's name never breaks the buttons on their Trainee Audit row (an apostrophe, a quote)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/admin-row-names.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🏅 Scorecards take in every new trainee and batch by themselves (the standard LSH Scorecard, js/lsh-scorecard.js)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

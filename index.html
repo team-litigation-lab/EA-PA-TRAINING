@@ -13547,7 +13547,7 @@ function renderAdminRow(rec, day, practice){
           <details class="at-more" ${state.auditMenuOpen===rec.id ? "open" : ""} ontoggle="auditMenuToggle(this, '${rec.id}')"><summary class="btn btn-sm btn-ghost">More ▾</summary><div class="at-menu">
           <button class="btn btn-sm btn-ghost" onclick="adminOpenCertificate('${rec.id}')" title="Preview / download this trainee's Certificate of Completion">🎓 Certificate</button>
           ${asked ? "" : resetBtn}
-          <button class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="confirmRevokeTrainee('${rec.id}', '${esc(rec.name||"this trainee").replace(/'/g,"\\'")}')">Revoke</button>
+          <button class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="confirmRevokeTrainee('${rec.id}', ${esc(JSON.stringify(rec.name||"this trainee"))})">Revoke</button>
           </div></details>
         </div>
       </td>
