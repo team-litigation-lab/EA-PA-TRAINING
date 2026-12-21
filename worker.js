@@ -883,12 +883,14 @@ export default {
       /* ---------- cohort ranking (first name + initial only) ---------- */
       if (path === "/api/ranking") {
         const me = tok.role === "t" ? JSON.parse((await env.LSH_KV.get(`trainee:${tok.id}`)) || "null") : null;
-        const batch = me ? slugPart(me.batch) : "";
+        // (the batch in its one form, batchKey: a batchmate whose record keeps an older spelling, B10092026 or "b 10-09-26", is
+        // the same batch, as the trainer's Scorecard and Batch Folders group them)
+        const batch = me ? batchKey(me.batch) : "";
         const out = [];
         for (const k of await listAll(env, "trainee:")) {
           const r = JSON.parse((await env.LSH_KV.get(k)) || "null");
           if (!r || r.approved !== true || r.archived) continue;
-          if (batch && slugPart(r.batch) !== batch) continue;
+          if (batch && batchKey(r.batch) !== batch) continue;
           const parts = String(r.name || "Trainee").trim().split(/\s+/);
           const short = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
           const dp = {}; Object.entries(r.dayProgress || {}).forEach(([d, v]) => { if (v) dp[d] = { done: !!v.done, score: v.score, surpriseTaskScore: v.surpriseTaskScore }; });
