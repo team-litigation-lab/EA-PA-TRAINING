@@ -70,6 +70,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/portal-name.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ⬇ Download PDF works when the PDF library hadn't loaded with the page (My Notes, the Knowledge Check result)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/pdf-late-lib.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Day 1 Preference Trackers workbook (cells, sheet tabs, scoring, PDF lines, .xlsx download)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
