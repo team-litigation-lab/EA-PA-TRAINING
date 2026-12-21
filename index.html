@@ -13814,8 +13814,10 @@ async function saveDayFeedback(id, dayId, send){
   if(state.fbManual) delete state.fbManual[id+":"+dayId];
   if(send){ upd.status = "sent"; upd.sentAt = new Date().toISOString(); upd.readAt = null; upd.sentBy = state.traineeName || "Trainer"; }
   else if(!upd.status) upd.status = "draft";
+  const had = work.feedback.days[dayId];
   work.feedback.days[dayId] = upd;
-  await sharedSet("feedback:"+id, work.feedback);
+  // (a save the server refused is said so, and the day stays as it was: it used to say "sent" either way)
+  if(!(await sharedSet("feedback:"+id, work.feedback))){ if(had) work.feedback.days[dayId] = had; else delete work.feedback.days[dayId]; toast("Couldn't save — check your connection or sign in to Admin again."); return; }
   toast(send ? `Day ${dayId} feedback sent to the trainee.` : "Draft saved.");
   const wrap = document.getElementById("adminRowsWrap"); if(wrap) wrap.innerHTML = renderAdminRows();
 }
@@ -13830,12 +13832,14 @@ async function sendAllDrafts(id){
   const drafts = Object.entries(work.feedback.days).filter(([k,v])=>v && v.status==="draft");
   if(!drafts.length){ toast("No drafts waiting to be sent."); return; }
   if(!confirm(`Send ${drafts.length} drafted day(s) of feedback to this trainee? Make sure you've reviewed them.`)) return;
+  const before = JSON.stringify(work.feedback.days);
   drafts.forEach(([k])=>{
     // pick up any unsaved edits in open forms first
     if(document.getElementById(`fb_${cssId(id)}_${k}_summary`)) Object.assign(work.feedback.days[k], readFeedbackForm(id, parseInt(k,10)));
     Object.assign(work.feedback.days[k], {status:"sent", sentAt:new Date().toISOString(), readAt:null, sentBy:state.traineeName||"Trainer", editedByTrainer:true});
   });
-  await sharedSet("feedback:"+id, work.feedback);
+  // (a save the server refused is said so, and the drafts stay drafts: it used to say "Sent" either way)
+  if(!(await sharedSet("feedback:"+id, work.feedback))){ work.feedback.days = JSON.parse(before); toast("Couldn't save — check your connection or sign in to Admin again."); return; }
   toast(`Sent feedback for ${drafts.length} day(s).`);
   const wrap = document.getElementById("adminRowsWrap"); if(wrap) wrap.innerHTML = renderAdminRows();
 }
