@@ -104,6 +104,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/scorecard-new-trainees.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 💬 A trainer's Scorecard feedback says Saved only when the server kept it
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/scorecard-fb-save.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 📋 Compliance and Platform Utilization Monitoring (View Detail, before the trainee's Scorecard)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
