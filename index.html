@@ -12266,25 +12266,21 @@ function renderPendingApprovalsPanel(){
         </div>`).join("")}
     </div>`;
 }
-async function approveTrainee(traineeId){
-  const rec = await sharedGet("trainee:"+traineeId);
-  if(!rec) return;
-  rec.approved = true;
-  rec.rejected = false;
-  await sharedSet("trainee:"+traineeId, rec);
-  toast("Approved.");
+// Approve / Reject say they worked only when the server kept the change: they used to toast "Approved." / "Rejected."
+// whatever sharedSet answered (a run-out admin session, a dropped connection), and a record that couldn't be read did nothing.
+async function setTraineeApproval(traineeId, approved){
+  let rec;
+  try{ rec = await sharedGetStrict("trainee:"+traineeId); }catch(e){ toast("Couldn't reach the server — check your connection or sign in to Admin again."); return; }
+  if(!rec){ toast("This registration is no longer there."); await loadAdminLedger(); return; }
+  rec.approved = approved;
+  rec.rejected = !approved;
+  if(!(await sharedSet("trainee:"+traineeId, rec))){ toast("Couldn't save — check your connection or sign in to Admin again."); return; }
+  toast(approved ? "Approved." : "Rejected.");
   await loadAdminLedger();
 }
+async function approveTrainee(traineeId){ return setTraineeApproval(traineeId, true); }
 window.approveTrainee = approveTrainee;
-async function rejectTrainee(traineeId){
-  const rec = await sharedGet("trainee:"+traineeId);
-  if(!rec) return;
-  rec.approved = false;
-  rec.rejected = true;
-  await sharedSet("trainee:"+traineeId, rec);
-  toast("Rejected.");
-  await loadAdminLedger();
-}
+async function rejectTrainee(traineeId){ return setTraineeApproval(traineeId, false); }
 async function confirmRevokeTrainee(traineeId, name){
   if(!confirm(`Permanently revoke and delete ${name}'s registration? This removes their entire record — approval status and all saved progress — from the system. This cannot be undone; if they come back, they'll need to register fresh. Continue?`)) return;
   await sharedDelete("trainee:"+traineeId);

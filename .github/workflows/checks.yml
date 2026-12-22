@@ -120,6 +120,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/feedback-send.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ⏳ Approve / Reject a registration say they worked only when the server kept it
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/approve-reject.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 💬 A trainer's Scorecard feedback says Saved only when the server kept it
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
