@@ -708,6 +708,13 @@ export default {
         const html = await page.text();
         const m = html.match(/APP_BUILD = "([^"]+)"/);
         const deployment = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || "unknown";
+        // Signed out, only the build and the deployment (what open pages and the blueprint read): the rest names the secrets
+        // and keys set on this Worker, so it is for a signed-in admin (🛡 Admin → ⚙ Settings & Reports → 🔧 Worker status,
+        // which sends the admin's token). In open mode nothing is protected anyway, so everything is shown.
+        const viewer = secure ? await readToken(env, request) : null;
+        if (secure && !(viewer && viewer.role === "a")) {
+          return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nDetails: for a signed-in admin, in Admin → Settings & Reports → Worker status.\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        }
         return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nSessions signed with: ${env.SESSION_SECRET ? "SESSION_SECRET" : adminPass(env) ? "MASTER_ADMIN_PASSWORD (no SESSION_SECRET set: changing the password signs everyone out)" : "nothing (open mode)"}${env.PREVIOUS_SESSION_SECRET ? "; PREVIOUS_SESSION_SECRET renews trainee sessions signed before the change" : ""}\nAI provider: ${hasClaude(env) ? "Anthropic Claude, key " + claudeKeyName(env) + " (chat on " + claudeModels(env, "chat")[0] + ", grading on " + claudeModels(env, "grading")[0] + "), then " : ""}${hasGemini(env) ? "Google Gemini (chat starts on " + geminiModels(env, "chat")[0] + ", grading and trainer tools on " + geminiModels(env, "grading")[0] + ")" : "none — add GEMINI_API_KEY"}\nAI key pool: ${geminiPool(env).map((n) => `${n}${geminiKeyNames(env).includes(n) ? "" : " (same key as another)"}${resting(n, "*") ? " (resting)" : ""}`).join(", ") || "no keys set"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
       }
       if (!path.startsWith("/api/")) {

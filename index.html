@@ -12197,6 +12197,17 @@ function openAdmin(){
 }
 window.openAdmin = openAdmin;
 
+// 🔧 Worker status: the Worker's /version with the admin's token: which build is deployed, the admin password and session
+// secrets, the AI provider and key pool. Signed out, /version shows only the build and the deployment.
+async function showWorkerStatus(){
+  const box = document.getElementById("workerStatus"); if(!box) return;
+  box.style.display = "block"; box.textContent = "Loading…";
+  try{
+    const r = await fetch("/version?ts="+Date.now(), {cache:"no-store", headers:authHeaders()});
+    box.textContent = r.ok ? await r.text() : "Couldn't load the Worker status (HTTP "+r.status+").";
+  }catch(e){ box.textContent = "Couldn't reach the server — try again."; }
+}
+window.showWorkerStatus = showWorkerStatus;
 function adminLogout(){
   setAdminToken("");
   state.isAdmin=false;
@@ -13232,9 +13243,11 @@ function renderAdmin(){
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
         <button class="btn btn-ghost btn-sm" onclick="refreshAdminData()">🔄 Refresh</button>
         <button class="btn btn-navy btn-sm" onclick="downloadCohortPdf()">⬇ Download Cohort Report</button>
+        <button class="btn btn-ghost btn-sm" onclick="showWorkerStatus()">🔧 Worker status</button>
         <button class="btn btn-ghost btn-sm" onclick="adminLogout()">Log out</button>
       </div>
     </div>
+    <pre id="workerStatus" class="card" style="display:none;padding:12px 16px;margin:0 0 14px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;"></pre>
     <p style="color:var(--ink-soft);font-size:13px;max-width:70ch;margin:0 0 20px;">Cohort-wide settings, pending registrations and the reports that span every batch. Individual trainees live in their batch folder — refreshed automatically every 30 seconds.</p>
 
     ${state.secureMode===false ? `<div class="card" style="padding:14px 18px;margin-bottom:14px;border-left:4px solid var(--danger);background:var(--danger-bg);"><b style="color:var(--danger);">⚠ Security not enabled.</b> <span style="font-size:13px;">Storage and AI are open to anyone who finds the API. Run <code>wrangler secret put MASTER_ADMIN_PASSWORD</code> (and redeploy the updated worker.js) to require sign-in.</span></div>` : ""}
@@ -18321,7 +18334,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/days/day9/scripts.js?v=4"></script>
 <script src="/js/days/day10/notes.js?v=2"></script>
 <script src="/js/days/day10/scripts.js?v=2"></script>
-<script src="/js/eapa-updates.js?v=gold-14"></script>
+<script src="/js/eapa-updates.js?v=gold-15"></script>
 <!-- ⧉ Side by side: the lesson notes, the day's handout or a Portal tool beside the slide, on every day -->
 <script src="/js/eapa-toolframe.js?v=1"></script>
 <script src="/js/portal-link.js?v=3"></script>
