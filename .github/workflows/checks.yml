@@ -34,6 +34,8 @@ jobs:
         run: node .github/scripts/batch-id.cjs
       - name: Single sign-on (the Portal is the only way a trainee gets in; a missing PORTAL_SSO_SECRET says so)
         run: node .github/scripts/sso.cjs
+      - name: A Portal sign-in reads each record once, side by side (a used ticket and a blocked trainee still refused)
+        run: node .github/scripts/portal-signin-reads.cjs
       - name: Admin password lockout (10 misses from one address pause its admin sign-in for 15 minutes; only failures write to KV)
         run: node .github/scripts/admin-lockout.cjs
       - name: /version shows only the build and the deployment signed out; the Worker's secrets and AI keys only to an admin
@@ -76,6 +78,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/portal-name.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: Opening the program from the Portal sends the ticket first and signs in with one request
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/portal-signin-fast.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: ⬇ Download PDF works when the PDF library hadn't loaded with the page (My Notes, the Knowledge Check result)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

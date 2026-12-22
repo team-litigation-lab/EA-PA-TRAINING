@@ -3035,7 +3035,7 @@ body::before{opacity:.40;}
   .xd-agenda{padding:18px 16px;}
 }
 </style>
-<script src="/js/portal-gate.js?v=2026.12.22-lockout"></script>
+<script src="/js/portal-gate.js?v=2026.12.22-fast"></script>
 <script src="/js/lsh-session.js?v=1"></script>   <!-- 🔓 signed in until 8 hours with no activity (before the page reads its tokens) -->
 </head>
 <body>
@@ -6944,7 +6944,9 @@ async function submitLoginInner(){
   if(isNewSession && !cleanBatch(batchVal)){ toast(BATCH_HINT); return; }
   let resolved = null;
   if(isNewSession){
-    const au = (await authStatus()) ? await traineeAuth(v, batchVal) : null;   // throws on a server error → handled above
+    // (signed in by a Portal ticket a moment ago: the Worker already gave this session, js/portal-gate.js takeSession)
+    const ps = fromPortal && window.portalGate && window.portalGate.takeSession ? window.portalGate.takeSession() : null;
+    const au = ps || ((await authStatus()) ? await traineeAuth(v, batchVal) : null);   // throws on a server error → handled above
     resolved = au ? {id:au.id, existing:au.existing} : await resolveTraineeId(v, batchVal);
     // Registering for the first time: the Batch ID has to be a real one. A trainee whose records are already
     // here signs in with the Batch ID they registered under, even an older code that isn't a date.

@@ -29,6 +29,16 @@ try{
   ticket = u.searchParams.get("ticket") || "";
   if(ticket){ u.searchParams.delete("ticket"); history.replaceState(history.state, "", u.pathname + (u.search || "") + u.hash); }
 }catch(e){}
+// ⏱ The ticket goes to the Worker now, while the rest of the (large) page loads, rather than once the page has booted;
+// init() below reads the answer, exactly as it did when it asked itself.
+var ticketReply = null;
+if(ticket){
+  try{
+    ticketReply = fetch("/api/auth/portal", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ticket:ticket})});
+    ticketReply.catch(function(){});
+  }catch(e){ ticketReply = null; }
+}
+var portalSession = null;   // the Portal sign-in's answer {id, existing}, for the registration step (submitLogin) to use once
 // A page opened from the Portal (it carries a ticket) stays behind a plain "opening" cover until the sign-in has settled,
 // so the dashboard shell, the "Signing you in…" card and the dashboard don't flash one after another.
 var wantAdmin = false;
@@ -70,6 +80,9 @@ function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g, function(c){ ret
 
 window.portalGate = {
   active: function(){ return true; },
+  // ⏱ The trainee the Portal ticket just signed in ({id, existing}, the Worker's answer), once: submitLogin uses it instead
+  // of asking the Worker for the same session again (/api/auth/trainee).
+  takeSession: function(){ var s = portalSession; portalSession = null; return s; },
   // Headers for the trainee sign-in call: a signed-in trainee's own token lets the Worker renew their session.
   headers: function(){
     var h = {"Content-Type":"application/json"};
@@ -90,7 +103,8 @@ window.portalGate = {
     // Arriving from the Portal goes straight back to where the trainee left off (the engine's automatic resume, the
     // same as a refresh): there is no "Resume where you left off" button on the dashboard any more.
     try{
-      var r = await fetch("/api/auth/portal", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ticket:t})});
+      var r = await (ticketReply || fetch("/api/auth/portal", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ticket:t})}));
+      ticketReply = null;
       var j = await r.json().catch(function(){ return {}; });
       // An admin from the Portal is never a trainee here: a trainee session saved in this browser (an earlier test, a
       // shared computer) is signed out first, or it would open the trainee's dashboard instead of the admin screen.
@@ -103,6 +117,7 @@ window.portalGate = {
       if(state.traineeId){ try{ await logout(); }catch(e){} }                               // someone else was signed in on this device
       setTraineeToken(j.token);
       pending = j;
+      portalSession = {id: j.id, existing: j.existing || null};
     }catch(e){ notice = "We couldn't reach the server to sign you in. Check your connection and open the program from the LSH Training Portal again."; uncover(0); }
   },
   // The sign-in screen's tabs (Trainee Portal / Admin Portal) switch in place: the page isn't re-rendered.
