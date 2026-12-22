@@ -2027,7 +2027,7 @@ img[alt="Legal Support Help"]{border-radius:8px;}
 .dash-side .cert-dash.ready{background:linear-gradient(135deg, rgba(63,125,88,.45), rgba(255,255,255,.06)) !important;border-color:rgba(120,200,150,.5) !important;}
 .cert-prog{height:6px;border-radius:6px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden;} .cert-prog div{height:100%;background:#F0C08A;border-radius:6px;}
 .cert-settings{padding:16px 18px;margin-bottom:14px;} .cert-settings p{font-size:12.5px;color:var(--ink-soft);margin:4px 0 8px;}
-.cert-settings-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;} .cert-settings-grid input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;}
+.cert-settings-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;} .cert-settings-grid input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;width:100%;box-sizing:border-box;} /* (an input's own ~190px minimum pushed six columns past the window: Admin → Settings & Reports scrolled sideways) */
 @media(max-width:900px){.cert-settings-grid{grid-template-columns:1fr 1fr;}}
 
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;}

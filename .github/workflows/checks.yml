@@ -104,6 +104,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/admin-scorecard.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ⚙ Settings & Reports fits the window (no sideways scroll at 1100 to 1920 px; the certificate signatory fields stay in their card)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/admin-settings-fit.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: A trainee's name never breaks the buttons on their Trainee Audit row (an apostrophe, a quote)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
