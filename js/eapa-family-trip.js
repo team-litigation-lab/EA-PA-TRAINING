@@ -281,12 +281,13 @@ function fare(leg, id, k){ if(locked()) return; const a = B.air; if(a[leg] !== i
 function seat(leg, id){ if(locked()) return; const a = B.air, sm = a.seats[leg] = a.seats[leg] || {}, who = a.seatWho || "elias";
   Object.keys(sm).forEach(k => { if(sm[k] === id) delete sm[k]; }); sm[who] = id;
   const i = FAM.findIndex(p => p.k === who); a.seatWho = FAM[(i + 1) % FAM.length].k; a.booked = false; save(); draw(); }
-function who(k){ B.air.seatWho = k; save(); draw(); }
+function who(k){ if(locked()) return; B.air.seatWho = k; save(); draw(); }
 function train(id, cls){ if(locked()) return; Object.assign(B.train, {id, cls, booked: false}); save(); draw(); }
 function city(c){ B.hotelCity = c; save(); draw(); }
 function room(c, id, rk, rate){ if(locked()) return; Object.assign(B.hotel[c] = B.hotel[c] || {}, {id, room: rk, rate}); B.hotel.booked = false; save(); draw(); }
 function cls(k){ if(locked()) return; B.car.cls = k; B.car.booked = false; save(); draw(); }
-function tab(k){ B.tab = k; save(); draw(); }
+let toTop = false;
+function tab(k){ if(B.tab !== k) toTop = true; B.tab = k; save(); draw(); }
 
 /* ---------- grading ---------- */
 const norm = v => String(v == null ? "" : v).toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -394,6 +395,7 @@ function stepLine(k){
   if(k === "plan"){ const days = (B.plan || {}).days || {}, n = DAYS.filter(d => String(days[d] || "").trim().length >= 25).length; return `${n} of ${DAYS.length} days written`; }
   return "";
 }
+const NIGHTS = CITIES.reduce((n, c) => n + Math.round((new Date(STAY[c][1]) - new Date(STAY[c][0])) / 864e5), 0);
 function meters(){
   const a = B.air, legFare = leg => { const f = fl(leg, a[leg]), i = FK.findIndex(x => x[0] === a[leg + "Fare"]); return f && i >= 0 && f.p[i] != null ? f.p[i] * FAM.length : 0; };
   const air = legFare("out") + legFare("hop") + legFare("back");
@@ -401,7 +403,7 @@ function meters(){
     const n = h.in && h.out ? Math.max(0, Math.round((new Date(h.out) - new Date(h.in)) / 864e5)) : 0, r = ROOMS.find(x => x[0] === h.room), rt = RATES.find(x => x[0] === h.rate);
     hotel += (ho.base + (r ? r[3] : 0) + (rt ? rt[3] : 0)) * n; nights += n; });
   return `<span class="td-meter"><small>Flights · 4 travelers</small><b>${air ? "$" + air.toLocaleString() : "—"}</b><em>${["out", "hop", "back"].filter(x => a[x]).length} of 3 flights</em></span>
-    <span class="td-meter"><small>Hotels</small><b>${hotel ? "€" + hotel.toLocaleString() : "—"}</b><em>${nights} of 7 nights</em></span>`;
+    <span class="td-meter"><small>Hotels</small><b>${hotel ? "€" + hotel.toLocaleString() : "—"}</b><em>${nights} of ${NIGHTS} nights</em></span>`;
 }
 function navHtml(){
   return STEPS.map(([k, ic, n], i) => `<button type="button" class="td-step${k === B.tab ? " on" : ""}${booked(k) ? " ok" : ""}" onclick="EAPAFamilyTrip.tab('${k}')">
@@ -436,7 +438,7 @@ function open(k){
   let el = document.getElementById("ftDesk");
   if(!el){ el = document.createElement("div"); el.id = "ftDesk"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Travel Desk"); document.body.appendChild(el); }
   el.innerHTML = deskHtml(); document.body.classList.add("td-open");
-  clearInterval(watch); watch = setInterval(() => { if(!document.getElementById("ftRoot")) close(); }, 800);
+  clearInterval(watch); watch = setInterval(() => { const r = document.getElementById("ftRoot"); if(!r || !r.offsetParent) close(); }, 800);
 }
 function close(){ clearInterval(watch); const el = document.getElementById("ftDesk"); if(el) el.remove(); if(!document.getElementById("tdApp")) document.body.classList.remove("td-open"); draw(); }
 function rail(k){ B.rail = k; save(); const r = document.getElementById("ftRail"); if(r) r.innerHTML = railBody(); document.querySelectorAll("#ftDesk .td-rtabs button").forEach(b => b.classList.toggle("on", b.getAttribute("onclick").includes(`'${k}'`))); }
@@ -463,15 +465,24 @@ function inner(){
     ${locked() ? "" : `<div class="bd-submit"><p>${all ? "Everything's booked. Check it against Sarah's email and the family file once more, write every day, then send it: one try." : "Book the flights, the train, the hotels and the car in the Travel Desk, write the itinerary, then send it all to Sarah."}</p>
       <button type="button" class="bd-btn bd-buy" ${all ? "" : "disabled"} onclick="EAPAFamilyTrip.submit()">Send the plan to Sarah</button></div>`}`;
 }
-function draw(){
-  if(!B) return;
-  const el = document.getElementById("ftRoot"); if(el) el.innerHTML = inner();
-  if(!document.getElementById("ftDesk")) return;
-  const site = document.getElementById("ftSite"), sy = site ? site.closest(".td-main").scrollTop : 0;
-  if(site){ site.innerHTML = siteHtml(); site.closest(".td-main").scrollTop = sy; }
+// the side of the desk: the steps, the meters, the ten days (a text edit refreshes these without redrawing the site)
+function side(){
   const n = document.getElementById("ftNav"); if(n) n.innerHTML = navHtml();
   const m = document.getElementById("ftMeters"); if(m) m.innerHTML = meters();
   if((B.rail || "trip") === "trip"){ const r = document.getElementById("ftRail"); if(r) r.innerHTML = tripRail(); }
+}
+// a redraw keeps the keyboard where it was; a new step opens at its top (the crawl, 2026-12-22)
+function draw(){
+  if(!B) return;
+  const a = document.activeElement, key = a && a.dataset && a.dataset.ft ? a.dataset.ft : null, val = a && a.type === "radio" ? a.value : null;
+  const el = document.getElementById("ftRoot"); if(el) el.innerHTML = inner();
+  if(document.getElementById("ftDesk")){
+    const site = document.getElementById("ftSite"), main = site && site.closest(".td-main"), sy = main && !toTop ? main.scrollTop : 0;
+    if(site){ site.innerHTML = siteHtml(); main.scrollTop = sy; }
+    side();
+  }
+  toTop = false;
+  if(key){ const b = document.querySelector(`#ftDesk [data-ft="${key}"]${val != null ? `[value="${val.replace(/"/g, '\\"')}"]` : ""}`) || document.querySelector(`#ftRoot [data-ft="${key}"]`); if(b && b !== document.activeElement) b.focus({preventScroll: true}); }
 }
 function partHtml(){
   if(!B) load().then(draw);
@@ -483,8 +494,14 @@ document.addEventListener("input", ev => { const el = ev.target; if(!el || !el.d
   if(el.type === "checkbox" || el.type === "radio" || el.tagName === "SELECT") return; set(el.dataset.ft, el.value); });
 document.addEventListener("change", ev => { const el = ev.target; if(!el || !el.dataset || !el.dataset.ft || !B || locked()) return;
   if(el.type === "checkbox") set(el.dataset.ft, el.checked); else if(el.type === "radio"){ if(el.checked) set(el.dataset.ft, el.value); } else set(el.dataset.ft, el.value);
-  const site = el.dataset.ft.split(".")[0]; if(B[site] && B[site].booked && site !== "plan"){ B[site].booked = false; save(); }
-  if(el.type === "checkbox" || el.type === "radio" || el.tagName === "SELECT" || el.type === "date") draw(); });
+  const site = el.dataset.ft.split(".")[0], was = !!(B[site] && B[site].booked && site !== "plan"); if(was){ B[site].booked = false; save(); }
+  // a date redraws when the trainee leaves the field: it fires "change" as soon as the year's first digit makes it whole,
+  // and a redraw then would cut the typing short (the crawl, 2026-12-22)
+  if(el.type === "date"){ datePending = true; return; }
+  if(el.type === "checkbox" || el.type === "radio" || el.tagName === "SELECT" || was) draw(); else side(); });
+let datePending = false;
+document.addEventListener("focusout", ev => { const el = ev.target; if(!datePending || !el || el.type !== "date" || !el.dataset || !el.dataset.ft) return;
+  datePending = false; setTimeout(() => { if(B) draw(); }, 0); });
 document.addEventListener("copy", ev => { if(ev.target && ev.target.closest && ev.target.closest(".ft-vault")) ev.preventDefault(); }, true);
 
 // the activity, right after the Home Binder in Day 5's lab
@@ -527,7 +544,7 @@ const st = document.createElement("style"); st.id = "eapa-family-trip"; st.textC
 .ft-tl-h{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;} .ft-tl-h b{font:800 14px 'Inter',sans-serif;} .ft-tl-h span{font:700 12.5px 'Inter',sans-serif;color:#3B2A4F;}
 .ft-tl-i{display:block;font:700 12.5px/1.4 'Inter',sans-serif;background:#DDF1F6;border-left:3px solid #1B8AA6;border-radius:5px;padding:3px 7px;margin-top:4px;color:#0E4C5C;}
 .ft-tl-none{display:block;font:600 12.5px 'Inter',sans-serif;color:#8A90A6;font-style:italic;}
-@media(max-width:760px){#ftDesk{overflow:auto;} #ftDesk .bd-tab{min-width:140px;}}
+@media(max-width:760px){#ftDesk{overflow:auto;} #ftRoot .bd-submit{margin-bottom:76px;} #ftDesk .bd-tab{min-width:140px;}}
 `;
 document.head.appendChild(st);
 })();

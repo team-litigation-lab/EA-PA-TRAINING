@@ -1,4 +1,5 @@
 // ✈🏨🚘 Day 3's Travel & the Trip That Breaks booked on three simulated sites (js/eapa-trip-sites.js):
+//  · a select changed with the arrow keys keeps its focus;
 //  · the activity page is the brief (Elias's email at full width, the trip as booked so far, Check My Trip Plan): the old
 //    flight/hotel/ride form is gone, and the booking happens in the 🧳 Travel Desk, a full-screen simulator it opens, with the
 //    Farefinder, CityStay and RideDesk sites, every trap on offer (a connection through Charlotte with a terminal change, a
@@ -53,6 +54,12 @@ async function book(page, right){
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await signIn(page, 'Trip', 'Sites', 'TS' + RUN);
     await open(page);
+    // the keyboard: a select changed with the arrow keys keeps its focus through the redraw
+    await page.evaluate(() => EAPATripSites.go('ride')); await page.waitForSelector('#tdApp select[data-ts$=".time"]');
+    await page.focus('#tdApp select[data-ts$=".time"]'); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150);
+    const kb = await page.evaluate(() => ({ts: (document.activeElement.dataset || {}).ts || document.activeElement.tagName}));
+    if (!/\.time$/.test(kb.ts)) fail('changing a select with the keyboard loses its focus: focus is on ' + kb.ts);
+    await page.evaluate(() => EAPATripSites.go('air'));
     const shown = await page.evaluate(() => {
       const r = document.getElementById('tsRoot'), screen = document.getElementById('tdBoard').closest('.wizard-screen'), txt = r.innerText, app = document.getElementById('tdApp').getBoundingClientRect();
       return {tabs: [...r.querySelectorAll('.bd-tab')].map(b => b.innerText), oldForm: /1\. Identify the flights/.test(screen.innerText) || !!screen.querySelector('#tsRoot'),
