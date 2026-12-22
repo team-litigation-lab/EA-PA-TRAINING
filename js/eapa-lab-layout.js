@@ -159,7 +159,7 @@
 .ll-actions .lab-hbtn:last-child:hover{background:var(--orange);border-color:var(--orange);color:#fff;}
 .lab-shell.ll-shell{padding:0 !important;background:transparent !important;border:none !important;box-shadow:none !important;backdrop-filter:none !important;}
 .ll-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start;}
-.ll-side{position:sticky;top:84px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 10px;max-height:calc(100vh - 100px);overflow:auto;}
+.ll-side{position:sticky;top:84px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 10px;max-height:calc(100vh - 164px);overflow:auto;} /* stops above the 💬 Feedback button in the corner (the crawl, 2026-12-22) */
 .ll-side-h{font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6B7088;padding:2px 8px 10px;}
 .ll-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
 .ll-list li{list-style:none;margin:0;padding:0;}
