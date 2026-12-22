@@ -2027,7 +2027,7 @@ img[alt="Legal Support Help"]{border-radius:8px;}
 .dash-side .cert-dash.ready{background:linear-gradient(135deg, rgba(63,125,88,.45), rgba(255,255,255,.06)) !important;border-color:rgba(120,200,150,.5) !important;}
 .cert-prog{height:6px;border-radius:6px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden;} .cert-prog div{height:100%;background:#F0C08A;border-radius:6px;}
 .cert-settings{padding:16px 18px;margin-bottom:14px;} .cert-settings p{font-size:12.5px;color:var(--ink-soft);margin:4px 0 8px;}
-.cert-settings-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;} .cert-settings-grid input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;}
+.cert-settings-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;} .cert-settings-grid input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;width:100%;box-sizing:border-box;} /* (an input's own ~190px minimum pushed six columns past the window: Admin → Settings & Reports scrolled sideways) */
 @media(max-width:900px){.cert-settings-grid{grid-template-columns:1fr 1fr;}}
 
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;}
@@ -8828,9 +8828,10 @@ function friendlyAiError(e){
   if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return /gemini/i.test(m) ? "The Gemini API key on the server is invalid — replace GEMINI_API_KEY in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets)." : "The AI key on the server is invalid — replace it in Cloudflare (Settings → Variables and Secrets).";
   if(/quota|RESOURCE_EXHAUSTED|free tier/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/401|sign-in required|unauthor/i.test(m)) return (state.isAdmin || state.view==="admin") ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
+  // a missing key before a refused one: the Worker's "No AI key is configured… Add ANTHROPIC_API_KEY" names the key too
+  if(/GEMINI_API_KEY|ANTHROPIC_API_KEY is not set|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add ANTHROPIC_API_KEY (Claude) as a Secret in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
   if(/Claude key rejected|ANTHROPIC_API_KEY/i.test(m)) return "The Anthropic (Claude) API key on the server was refused — replace ANTHROPIC_API_KEY in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
   if(/AI service error 403/i.test(m) && !/gemini|claude|model|api key/i.test(m)) return "The server refused this request for your account type. Sign out and back in, then try again.";
-  if(/GEMINI_API_KEY|ANTHROPIC_API_KEY is not set|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add ANTHROPIC_API_KEY (Claude) as a Secret in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
   if(/credit|billing|balance/i.test(m)) return "The AI account has hit its quota or billing limit — check the Anthropic Console (or Google AI Studio for the Gemini backup), then retry.";
   if(/429|rate limit/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/overloaded|529|503/i.test(m)) return "The AI service is busy right now. Try again in a minute.";
@@ -16855,6 +16856,7 @@ window.checkC9Cle = checkC9Cle;
 function setC9Reg(i,checked){ toolState.c9.reg[i]=checked; }
 window.setC9Reg = setC9Reg;
 async function checkC9Reg(){
+  if(!EVENT_REGISTRANTS.some((_,i)=>toolState.c9.reg[i])){ toast("Tick everyone who needs a follow-up first."); return; }
   let correct=0;
   EVENT_REGISTRANTS.forEach((r,i)=>{
     const want = !r.confirmed;
@@ -17179,6 +17181,7 @@ function initSocial10(body){
 }
 
 async function checkS10Rates(){
+  if(SOCIAL_POSTS.some((_,i)=>String(document.getElementById(`s10rate${i}`).value).trim()==="") || !toolState.s10.bestPick){ toast(`Enter all ${SOCIAL_POSTS.length} engagement rates and pick the best performer first.`); return; }
   let correct=0;
   const details = SOCIAL_POSTS.map((p,i)=>{
     const trueRate = (p.likes+p.comments+p.shares)/p.followers*100;
@@ -18337,7 +18340,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-scorecard-setup.js?v=2026.12.03-cmfeat"></script>
 <script src="/js/eapa-admin-shell.js?v=13"></script>
 <script src="/js/eapa-attempt-reset.js?v=3"></script>
-<script src="/js/eapa-reset-picker.js?v=3"></script>
+<script src="/js/eapa-reset-picker.js?v=4"></script>
 <!-- 💬 a Crisis Roleplay's one try lasts until its debrief is graded: a restart or reload before then is the same try -->
 <script src="/js/eapa-roleplay-try.js?v=1"></script>
 <!-- 💾 A Crisis Roleplay conversation survives a reload: saved as it goes, picked up where the trainee left off (js/eapa-roleplay-save.js) -->
@@ -18375,7 +18378,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <!-- 🛠 The day's Practice Lab inside its deck (a slide per activity, ▶ Start opens it there), and a day that completes itself: Knowledge Check passed + Practice Lab done, no ✓ Finish Training -->
 <!-- ✉️ The ACT email habit: every day's Practice Lab from Day 2 opens with an ACT email to Elias -->
 <script src="/js/eapa-act-habit.js?v=2"></script>
-<script src="/js/eapa-deck-lab.js?v=13"></script>
+<script src="/js/eapa-deck-lab.js?v=14"></script>
 <!-- ✍️ The Knowledge Check, the Standard way: 20 questions, bigger and clearer, its buttons in one footer bar -->
 <script src="/js/eapa-kc-standard.js?v=3"></script>
 <!-- 🗺 The day's roadmap: ⌂ Roadmap opens the day's agenda, each section a way into the deck -->
@@ -18387,6 +18390,8 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-nexus-design.js"></script>
 <!-- 🎯 One try, Pass or Fail: every Practice Lab exercise and Knowledge Check is taken once (js/eapa-one-try.js) -->
 <script src="/js/eapa-one-try.js?v=2"></script>
+<!-- 🎯 The auto-checked exercises (matching, sorting, checklists, math) are one try too: a blank check is refused, the first real one is the score (js/eapa-check-once.js) -->
+<script src="/js/eapa-check-once.js?v=1"></script>
 <!-- 🔠 Skill-building activity type, the standard: bigger and bolder in every Practice Lab activity; the tool cards line up (js/eapa-lab-type.js) -->
 <script src="/js/eapa-lab-type.js?v=1"></script>
 <!-- 📧💬📞 Every Practice Lab activity opens with the task as Elias sent it: email, text or call, then ACT and BLUF (js/eapa-eli-tasks.js) -->
