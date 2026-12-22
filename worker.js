@@ -831,6 +831,19 @@ export default {
         return json(Object.assign(out, { name: who.name, first: who.first, last: who.last, batch: who.batch }, who.full ? { fullName: who.full } : {}));
       }
 
+      if (path === "/api/ai-relay") {
+        // The LSH Training Portal's simulators (Call Sim, Calendaring, Email Replies) run on
+        // Cloudflare Pages, next to the trainee — and Gemini refuses some regions ("User location is
+        // not supported", e.g. Hong Kong). The Portal sends those AI calls here instead, so they run
+        // from this Worker's US placement with its key pool. Only with the shared AI_RELAY_SECRET.
+        // (The Portal's server sends the relay key and no session token (its functions/_ai-gateway.js viaRelay), so this is
+        // checked before the session: behind it every relayed call was refused 401 "Sign-in required" in secure mode.)
+        const given = request.headers.get("X-Relay-Key") || "";
+        if (!env.AI_RELAY_SECRET || !safeEqual(given, env.AI_RELAY_SECRET)) return json({ error: "Not allowed" }, 403);
+        if (!hasClaude(env) && !hasGemini(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker." }, 500);
+        return await callAI(env, await request.text(), "portal-relay");
+      }
+
       const tok = secure ? await readToken(env, request) : { role: "a", id: "open-mode" };
       if (!tok) return json({ error: "Sign-in required" }, 401);
       // 🚫 a trainee whose access the Portal closed: their own record only, shown not approved, so the page closes; nothing else
@@ -860,17 +873,7 @@ export default {
       }
 
       /* ---------- AI proxy (signed-in users only, so strangers can't spend your credits) ---------- */
-      // (the path keeps its old name so pages already open in browsers keep working)
-      if (path === "/api/ai-relay") {
-        // The LSH Training Portal's simulators (Call Sim, Calendaring, Email Replies) run on
-        // Cloudflare Pages, next to the trainee — and Gemini refuses some regions ("User location is
-        // not supported", e.g. Hong Kong). The Portal sends those AI calls here instead, so they run
-        // from this Worker's US placement with its key pool. Only with the shared AI_RELAY_SECRET.
-        const given = request.headers.get("X-Relay-Key") || "";
-        if (!env.AI_RELAY_SECRET || !safeEqual(given, env.AI_RELAY_SECRET)) return json({ error: "Not allowed" }, 403);
-        if (!hasClaude(env) && !hasGemini(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker." }, 500);
-        return await callAI(env, await request.text(), tok && tok.id);
-      }
+      // (the path keeps its old name so pages already open in browsers keep working; /api/ai-relay is above, before the session)
       if (path === "/api/claude" || path === "/api/ai") {
         const body = await request.text();
         if (!hasClaude(env) && !hasGemini(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker. Add ANTHROPIC_API_KEY as a Secret in Cloudflare." }, 500);
@@ -880,12 +883,14 @@ export default {
       /* ---------- cohort ranking (first name + initial only) ---------- */
       if (path === "/api/ranking") {
         const me = tok.role === "t" ? JSON.parse((await env.LSH_KV.get(`trainee:${tok.id}`)) || "null") : null;
-        const batch = me ? slugPart(me.batch) : "";
+        // (the batch in its one form, batchKey: a batchmate whose record keeps an older spelling, B10092026 or "b 10-09-26", is
+        // the same batch, as the trainer's Scorecard and Batch Folders group them)
+        const batch = me ? batchKey(me.batch) : "";
         const out = [];
         for (const k of await listAll(env, "trainee:")) {
           const r = JSON.parse((await env.LSH_KV.get(k)) || "null");
           if (!r || r.approved !== true || r.archived) continue;
-          if (batch && slugPart(r.batch) !== batch) continue;
+          if (batch && batchKey(r.batch) !== batch) continue;
           const parts = String(r.name || "Trainee").trim().split(/\s+/);
           const short = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
           const dp = {}; Object.entries(r.dayProgress || {}).forEach(([d, v]) => { if (v) dp[d] = { done: !!v.done, score: v.score, surpriseTaskScore: v.surpriseTaskScore }; });

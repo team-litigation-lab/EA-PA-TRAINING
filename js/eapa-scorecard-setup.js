@@ -88,6 +88,9 @@ LSHScorecard.setup({
   compute,
   list: prefix => sharedList(prefix),
   getMany: keys => sharedGetMany(keys),
+  // 💬 a trainer's feedback (scfb:<id>): sharedSet answers false when the server refused it, and the Scorecard says
+  // "Not saved" only when the save throws, so it throws here (without it a lost save said "Saved ✓")
+  set: async (key, obj) => { if(!(await sharedSet(key, obj))) throw new Error("the server didn't keep it, try again"); return true; },
   me,
   // (the page is redrawn by the app's own render(), never while someone is typing in a text box; a dropdown that keeps
   // focus after a pick, the Scorecard's Batch and Trainee pickers, mustn't hold back the page it just asked for)

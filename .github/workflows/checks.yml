@@ -34,6 +34,10 @@ jobs:
         run: node .github/scripts/batch-id.cjs
       - name: Single sign-on (the Portal is the only way a trainee gets in; a missing PORTAL_SSO_SECRET says so)
         run: node .github/scripts/sso.cjs
+      - name: A trainee's cohort ranking lists their whole batch, however each record spells the Batch ID
+        run: node .github/scripts/ranking-batch.cjs
+      - name: The Training Portal's AI relay answers the Portal's relay key (no session token), and refuses anyone else
+        run: node .github/scripts/ai-relay.cjs
       - name: The certificate's name takes the middle name and suffix from the full registered name, matching names as whole words (index.html formatCertName)
         run: node .github/scripts/cert-name.cjs
       - name: Where records are kept (progress in R2, the rest in KV)
@@ -62,6 +66,14 @@ jobs:
           node .github/scripts/server.mjs 8787 > "$RUNNER_TEMP/server.log" 2>&1 &
           sleep 2
           node .github/scripts/smoke.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: A trainee the Portal signs in keeps the name registered there (a comma, a digit or a long name still signs in)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/portal-name.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ⬇ Download PDF works when the PDF library hadn't loaded with the page (My Notes, the Knowledge Check result)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/pdf-late-lib.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Day 1 Preference Trackers workbook (cells, sheet tabs, scoring, PDF lines, .xlsx download)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
@@ -90,10 +102,22 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/admin-scorecard.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: A trainee's name never breaks the buttons on their Trainee Audit row (an apostrophe, a quote)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/admin-row-names.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🏅 Scorecards take in every new trainee and batch by themselves (the standard LSH Scorecard, js/lsh-scorecard.js)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/scorecard-new-trainees.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ✍ A trainer's day feedback says sent only when the server kept it (Send, Send all drafts)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/feedback-send.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 💬 A trainer's Scorecard feedback says Saved only when the server kept it
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/scorecard-fb-save.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 📋 Compliance and Platform Utilization Monitoring (View Detail, before the trainee's Scorecard)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

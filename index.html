@@ -6933,7 +6933,10 @@ async function submitLoginInner(){
     v = clean((document.getElementById("loginNameInput")||{}).value);
   }
   if(!v){ toast("Enter your name to continue."); return; }
-  if(v.length>60 || !/^[\p{L}][\p{L}\p{M} .'\-]*$/u.test(v)){ toast("Enter your name using letters, spaces, hyphens or apostrophes (max 60 characters)."); return; }
+  // (a name the LSH Training Portal vouched for, js/portal-gate.js's hidden fields, is taken as registered there: a comma,
+  // a digit or a long name must not leave a trainee on the admin password screen)
+  const fromPortal = !!(lastEl && lastEl.type === "hidden");
+  if(!fromPortal && (v.length>60 || !/^[\p{L}][\p{L}\p{M} .'\-]*$/u.test(v))){ toast("Enter your name using letters, spaces, hyphens or apostrophes (max 60 characters)."); return; }
   const isNewSession = !state.traineeId;
   const batchInput = document.getElementById("loginBatchInput");
   const batchVal = batchInput ? batchInput.value.trim() : "";
@@ -11575,6 +11578,8 @@ function safeDoc(doc){
   return doc;
 }
 function buildAndSavePdf(title, subtitle, bodyLines, filenameBase){
+  // (the jsPDF library from <head> not loaded yet, or its CDN failed once: fetch it as the other downloads do, then build)
+  if(!(window.jspdf && window.jspdf.jsPDF)){ ensureJsPdf().then(ok=>ok ? buildAndSavePdf(title, subtitle, bodyLines, filenameBase) : toast("Couldn't load the PDF tools — try again.")); return; }
   const { jsPDF } = window.jspdf;
   const doc = safeDoc(new jsPDF({unit:"pt", format:"letter"}));
   drawPdfHeader(doc, title, subtitle);
@@ -12114,6 +12119,7 @@ ${n.content}
 window.getAIFeedback = getAIFeedback;
 
 function downloadNotesPdf(){
+  if(!(window.jspdf && window.jspdf.jsPDF)){ ensureJsPdf().then(ok=>ok ? downloadNotesPdf() : toast("Couldn't load the PDF tools — try again.")); return; }
   const { jsPDF } = window.jspdf;
   const doc = safeDoc(new jsPDF({unit:"pt", format:"letter"}));
   drawPdfHeader(doc, "My Notes & Action Plan", state.traineeName||"LSH Trainee");
@@ -13544,7 +13550,7 @@ function renderAdminRow(rec, day, practice){
           <details class="at-more" ${state.auditMenuOpen===rec.id ? "open" : ""} ontoggle="auditMenuToggle(this, '${rec.id}')"><summary class="btn btn-sm btn-ghost">More ▾</summary><div class="at-menu">
           <button class="btn btn-sm btn-ghost" onclick="adminOpenCertificate('${rec.id}')" title="Preview / download this trainee's Certificate of Completion">🎓 Certificate</button>
           ${asked ? "" : resetBtn}
-          <button class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="confirmRevokeTrainee('${rec.id}', '${esc(rec.name||"this trainee").replace(/'/g,"\\'")}')">Revoke</button>
+          <button class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="confirmRevokeTrainee('${rec.id}', ${esc(JSON.stringify(rec.name||"this trainee"))})">Revoke</button>
           </div></details>
         </div>
       </td>
@@ -13811,8 +13817,10 @@ async function saveDayFeedback(id, dayId, send){
   if(state.fbManual) delete state.fbManual[id+":"+dayId];
   if(send){ upd.status = "sent"; upd.sentAt = new Date().toISOString(); upd.readAt = null; upd.sentBy = state.traineeName || "Trainer"; }
   else if(!upd.status) upd.status = "draft";
+  const had = work.feedback.days[dayId];
   work.feedback.days[dayId] = upd;
-  await sharedSet("feedback:"+id, work.feedback);
+  // (a save the server refused is said so, and the day stays as it was: it used to say "sent" either way)
+  if(!(await sharedSet("feedback:"+id, work.feedback))){ if(had) work.feedback.days[dayId] = had; else delete work.feedback.days[dayId]; toast("Couldn't save — check your connection or sign in to Admin again."); return; }
   toast(send ? `Day ${dayId} feedback sent to the trainee.` : "Draft saved.");
   const wrap = document.getElementById("adminRowsWrap"); if(wrap) wrap.innerHTML = renderAdminRows();
 }
@@ -13827,12 +13835,14 @@ async function sendAllDrafts(id){
   const drafts = Object.entries(work.feedback.days).filter(([k,v])=>v && v.status==="draft");
   if(!drafts.length){ toast("No drafts waiting to be sent."); return; }
   if(!confirm(`Send ${drafts.length} drafted day(s) of feedback to this trainee? Make sure you've reviewed them.`)) return;
+  const before = JSON.stringify(work.feedback.days);
   drafts.forEach(([k])=>{
     // pick up any unsaved edits in open forms first
     if(document.getElementById(`fb_${cssId(id)}_${k}_summary`)) Object.assign(work.feedback.days[k], readFeedbackForm(id, parseInt(k,10)));
     Object.assign(work.feedback.days[k], {status:"sent", sentAt:new Date().toISOString(), readAt:null, sentBy:state.traineeName||"Trainer", editedByTrainer:true});
   });
-  await sharedSet("feedback:"+id, work.feedback);
+  // (a save the server refused is said so, and the drafts stay drafts: it used to say "Sent" either way)
+  if(!(await sharedSet("feedback:"+id, work.feedback))){ work.feedback.days = JSON.parse(before); toast("Couldn't save — check your connection or sign in to Admin again."); return; }
   toast(`Sent feedback for ${drafts.length} day(s).`);
   const wrap = document.getElementById("adminRowsWrap"); if(wrap) wrap.innerHTML = renderAdminRows();
 }
