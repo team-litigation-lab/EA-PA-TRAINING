@@ -121,6 +121,7 @@ window.portalGate = {
     if(!i.value){ say("Enter the admin password."); return; }
     try{
       var res = await fetch("/api/auth/admin", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({passphrase:i.value})});
+      if(res.status === 429){ var lj = await res.json().catch(function(){ return {}; }); say(lj.error || "Too many incorrect passwords. Admin sign-in is paused for a few minutes."); return; }   // (the Worker's lockout)
       if(!res.ok){ say("Incorrect password."); return; }
       var j = await res.json();
       setAdminToken(j.token); state.isAdmin = true; goto("dashboard");

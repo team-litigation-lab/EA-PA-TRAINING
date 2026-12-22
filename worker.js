@@ -209,6 +209,22 @@ async function useTicketOnce(kv, ticket) {
   await kv.put(key, "1", { expirationTtl: 600 });
   return true;
 }
+/* 🔒 Admin password lockout: the 400 ms wait alone let anyone try ~150 passwords a minute for ever. Failed admin
+   sign-ins are counted per client address (CF-Connecting-IP) in admin-fail:<ip> = {n, at}, kept ADMIN_LOCK_MIN minutes
+   from the last failure; at ADMIN_LOCK_AFTER failures that address is refused (429) until the record runs out. Only a
+   failure writes (and a success after failures clears it), and a refused try writes nothing, so a lockout costs no KV
+   writes. (Trainees never reach this: they come in with a Portal ticket.) */
+const ADMIN_LOCK_AFTER = 10, ADMIN_LOCK_MIN = 15;
+const adminFailKey = (request) => "admin-fail:" + String(request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 64);
+async function adminFails(kv, key) {
+  if (!kv) return null;
+  try { const v = JSON.parse((await kv.get(key)) || "null"); return v && typeof v.n === "number" ? v : null; } catch (e) { return null; }
+}
+function adminLockedFor(f, now) {   // minutes left on a lockout, 0 if none
+  if (!f || f.n < ADMIN_LOCK_AFTER) return 0;
+  const left = ADMIN_LOCK_MIN * 60000 - (now - (f.at || 0));
+  return left > 0 ? Math.ceil(left / 60000) : 0;
+}
 /* 🎯 A Portal ticket names the program it was made for (p: the topic key, functions/api/launch.js makeTicket). This
    program refuses a ticket whose p is another program, a tool, or a course's tool link (p "tool"): why.r "audience", so
    Program Access on the Portal stays the one gate. A ticket with no p is still taken, so nobody is locked out whichever
@@ -710,10 +726,19 @@ export default {
       if (path === "/api/auth/status") return json({ secure, portalOnly: portalOnly(env), portalSecret: !!portalSecret(env) });
       if (path === "/api/auth/admin") {
         if (!secure) return json({ error: "not-configured" }, 501);
+        const failKey = adminFailKey(request), fails = await adminFails(env.LSH_KV, failKey);
+        const lockedMin = adminLockedFor(fails, Date.now());
+        if (lockedMin) return new Response(JSON.stringify({ error: `Too many incorrect admin passwords from this connection. Admin sign-in is paused here for ${lockedMin} minute${lockedMin > 1 ? "s" : ""}; please try again then.`, code: "admin-locked", retryAfter: lockedMin * 60 }), { status: 429, headers: Object.assign({}, JSON_HEADERS, { "Retry-After": String(lockedMin * 60) }) });
         const { passphrase } = await request.json();
         await new Promise((r) => setTimeout(r, 400)); // slow down guessing
         const given = normPass(passphrase);
-        if (!given || !adminPasswords(env).some((p) => safeEqual(given, p))) return json({ error: "Incorrect password" }, 401);
+        if (!given || !adminPasswords(env).some((p) => safeEqual(given, p))) {
+          // (a failure starts or adds to the count; a count whose 15 minutes ran out starts again at 1)
+          const n = (fails && !(fails.n >= ADMIN_LOCK_AFTER) ? fails.n : 0) + 1;
+          if (env.LSH_KV) await env.LSH_KV.put(failKey, JSON.stringify({ n, at: Date.now() }), { expirationTtl: ADMIN_LOCK_MIN * 60 });
+          return json({ error: "Incorrect password" }, 401);
+        }
+        if (fails && env.LSH_KV) await env.LSH_KV.delete(failKey);
         return json({ token: await makeToken(env, "a", "admin", SESSION_IDLE_HOURS) });
       }
       // The trainee's session for a name + batch: their record id (new or legacy form) and token.

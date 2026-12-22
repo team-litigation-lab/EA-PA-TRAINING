@@ -34,6 +34,8 @@ jobs:
         run: node .github/scripts/batch-id.cjs
       - name: Single sign-on (the Portal is the only way a trainee gets in; a missing PORTAL_SSO_SECRET says so)
         run: node .github/scripts/sso.cjs
+      - name: Admin password lockout (10 misses from one address pause its admin sign-in for 15 minutes; only failures write to KV)
+        run: node .github/scripts/admin-lockout.cjs
       - name: A trainee's cohort ranking lists their whole batch, however each record spells the Batch ID
         run: node .github/scripts/ranking-batch.cjs
       - name: The Training Portal's AI relay answers the Portal's relay key (no session token), and refuses anyone else
