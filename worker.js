@@ -202,12 +202,44 @@ function portalOnly(env) { return !!(adminPass(env) && String(env.PORTAL_ONLY ||
 // why (optional) gets why a ticket was refused: "format", "signature" (the Portal and this program don't share the same secret) or "expired".
 // An administrator's Portal ticket signs in once: its signature is remembered for 10 minutes (longer than the ticket
 // lives), and a second use is refused.
+/* ⏱ One Portal sign-in reads the trainee's alias and record in linkSameName and again in traineeSession: a KV store for the
+   one request that reads each key once (a read in flight is shared) and forgets a key it writes or deletes, so a write is
+   read back from KV as before. list goes straight through. */
+function requestKV(kv) {
+  const seen = new Map();
+  return {
+    get: (k, o) => {
+      if (o !== undefined) return kv.get(k, o);
+      if (!seen.has(k)) seen.set(k, kv.get(k).catch((e) => { seen.delete(k); throw e; }));
+      return seen.get(k);
+    },
+    put: (k, v, o) => { seen.delete(k); return kv.put(k, v, o); },
+    delete: (k) => { seen.delete(k); return kv.delete(k); },
+    list: (o) => kv.list(o)
+  };
+}
 async function useTicketOnce(kv, ticket) {
   if (!kv) return true;
   const key = "sso-used:" + String(ticket || "").split(".").pop().slice(0, 43);
   if (await kv.get(key)) return false;
   await kv.put(key, "1", { expirationTtl: 600 });
   return true;
+}
+/* 🔒 Admin password lockout: the 400 ms wait alone let anyone try ~150 passwords a minute for ever. Failed admin
+   sign-ins are counted per client address (CF-Connecting-IP) in admin-fail:<ip> = {n, at}, kept ADMIN_LOCK_MIN minutes
+   from the last failure; at ADMIN_LOCK_AFTER failures that address is refused (429) until the record runs out. Only a
+   failure writes (and a success after failures clears it), and a refused try writes nothing, so a lockout costs no KV
+   writes. (Trainees never reach this: they come in with a Portal ticket.) */
+const ADMIN_LOCK_AFTER = 10, ADMIN_LOCK_MIN = 15;
+const adminFailKey = (request) => "admin-fail:" + String(request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 64);
+async function adminFails(kv, key) {
+  if (!kv) return null;
+  try { const v = JSON.parse((await kv.get(key)) || "null"); return v && typeof v.n === "number" ? v : null; } catch (e) { return null; }
+}
+function adminLockedFor(f, now) {   // minutes left on a lockout, 0 if none
+  if (!f || f.n < ADMIN_LOCK_AFTER) return 0;
+  const left = ADMIN_LOCK_MIN * 60000 - (now - (f.at || 0));
+  return left > 0 ? Math.ceil(left / 60000) : 0;
 }
 /* 🎯 A Portal ticket names the program it was made for (p: the topic key, functions/api/launch.js makeTicket). This
    program refuses a ticket whose p is another program, a tool, or a course's tool link (p "tool"): why.r "audience", so
@@ -692,6 +724,13 @@ export default {
         const html = await page.text();
         const m = html.match(/APP_BUILD = "([^"]+)"/);
         const deployment = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || "unknown";
+        // Signed out, only the build and the deployment (what open pages and the blueprint read): the rest names the secrets
+        // and keys set on this Worker, so it is for a signed-in admin (🛡 Admin → ⚙ Settings & Reports → 🔧 Worker status,
+        // which sends the admin's token). In open mode nothing is protected anyway, so everything is shown.
+        const viewer = secure ? await readToken(env, request) : null;
+        if (secure && !(viewer && viewer.role === "a")) {
+          return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nDetails: for a signed-in admin, in Admin → Settings & Reports → Worker status.\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        }
         return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nSessions signed with: ${env.SESSION_SECRET ? "SESSION_SECRET" : adminPass(env) ? "MASTER_ADMIN_PASSWORD (no SESSION_SECRET set: changing the password signs everyone out)" : "nothing (open mode)"}${env.PREVIOUS_SESSION_SECRET ? "; PREVIOUS_SESSION_SECRET renews trainee sessions signed before the change" : ""}\nAI provider: ${hasClaude(env) ? "Anthropic Claude, key " + claudeKeyName(env) + " (chat on " + claudeModels(env, "chat")[0] + ", grading on " + claudeModels(env, "grading")[0] + "), then " : ""}${hasGemini(env) ? "Google Gemini (chat starts on " + geminiModels(env, "chat")[0] + ", grading and trainer tools on " + geminiModels(env, "grading")[0] + ")" : "none — add GEMINI_API_KEY"}\nAI key pool: ${geminiPool(env).map((n) => `${n}${geminiKeyNames(env).includes(n) ? "" : " (same key as another)"}${resting(n, "*") ? " (resting)" : ""}`).join(", ") || "no keys set"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
       }
       if (!path.startsWith("/api/")) {
@@ -710,41 +749,50 @@ export default {
       if (path === "/api/auth/status") return json({ secure, portalOnly: portalOnly(env), portalSecret: !!portalSecret(env) });
       if (path === "/api/auth/admin") {
         if (!secure) return json({ error: "not-configured" }, 501);
+        const failKey = adminFailKey(request), fails = await adminFails(env.LSH_KV, failKey);
+        const lockedMin = adminLockedFor(fails, Date.now());
+        if (lockedMin) return new Response(JSON.stringify({ error: `Too many incorrect admin passwords from this connection. Admin sign-in is paused here for ${lockedMin} minute${lockedMin > 1 ? "s" : ""}; please try again then.`, code: "admin-locked", retryAfter: lockedMin * 60 }), { status: 429, headers: Object.assign({}, JSON_HEADERS, { "Retry-After": String(lockedMin * 60) }) });
         const { passphrase } = await request.json();
         await new Promise((r) => setTimeout(r, 400)); // slow down guessing
         const given = normPass(passphrase);
-        if (!given || !adminPasswords(env).some((p) => safeEqual(given, p))) return json({ error: "Incorrect password" }, 401);
+        if (!given || !adminPasswords(env).some((p) => safeEqual(given, p))) {
+          // (a failure starts or adds to the count; a count whose 15 minutes ran out starts again at 1)
+          const n = (fails && !(fails.n >= ADMIN_LOCK_AFTER) ? fails.n : 0) + 1;
+          if (env.LSH_KV) await env.LSH_KV.put(failKey, JSON.stringify({ n, at: Date.now() }), { expirationTtl: ADMIN_LOCK_MIN * 60 });
+          return json({ error: "Incorrect password" }, 401);
+        }
+        if (fails && env.LSH_KV) await env.LSH_KV.delete(failKey);
         return json({ token: await makeToken(env, "a", "admin", SESSION_IDLE_HOURS) });
       }
       // The trainee's session for a name + batch: their record id (new or legacy form) and token.
-      const traineeSession = async (name, batch, id, linkedId) => {
+      const traineeSession = async (name, batch, id, linkedId, env1 = env) => {   // (env1: the Portal sign-in's requestKV)
         const { newId, rawId, legacyId } = candidateIds(name, batch);
         // the record this name + batch was linked to (linkSameName): the trainee's earlier record under another batch.
         // An alias written before Batch IDs were read in one form is under the id the batch got as it was typed.
         if (!linkedId && (!id || (id !== newId && id !== rawId && id !== legacyId))) {
-          const al = (await env.LSH_KV.get(`trainee-alias:${newId}`)) || (rawId !== newId ? await env.LSH_KV.get(`trainee-alias:${rawId}`) : null);
+          const al = (await env1.LSH_KV.get(`trainee-alias:${newId}`)) || (rawId !== newId ? await env1.LSH_KV.get(`trainee-alias:${rawId}`) : null);
           if (al && (!id || id === al)) linkedId = al;
         }
         if (linkedId) {
           // (the block list, read fresh, holds for a linked record too: platform QA 2026-11-19, EA / PA finding 5)
-          if ((await blockedIds(env, true))[linkedId]) return json({ error: BLOCK_MSG, code: "access-offboarded" }, 403);
-          const ex = await env.LSH_KV.get(`trainee:${linkedId}`);
+          if ((await blockedIds(env1, true))[linkedId]) return json({ error: BLOCK_MSG, code: "access-offboarded" }, 403);
+          const ex = await env1.LSH_KV.get(`trainee:${linkedId}`);
           return json({ id: linkedId, token: await makeToken(env, "t", linkedId, SESSION_IDLE_HOURS), existing: ex ? JSON.parse(ex) : null });
         }
-        let chosen = newId, existing = await env.LSH_KV.get(`trainee:${newId}`);
+        let chosen = newId, existing = await env1.LSH_KV.get(`trainee:${newId}`);
         // a record made before Batch IDs were read in one form: keyed by the batch exactly as it was typed
         if (!existing && rawId !== newId) {
-          const raw = await env.LSH_KV.get(`trainee:${rawId}`);
+          const raw = await env1.LSH_KV.get(`trainee:${rawId}`);
           if (raw) { chosen = rawId; existing = raw; }
         }
         if (!existing) {
-          const legacy = await env.LSH_KV.get(`trainee:${legacyId}`);
+          const legacy = await env1.LSH_KV.get(`trainee:${legacyId}`);
           const lrec = legacy ? JSON.parse(legacy) : null;
           if (lrec && (!lrec.batch || batchKey(lrec.batch) === batchKey(batch))) { chosen = legacyId; existing = legacy; }
         }
         if (id && id !== chosen && id !== newId && id !== rawId && id !== legacyId) return json({ error: "Name/batch don't match this session" }, 403);
         if (id && (id === newId || id === rawId || id === legacyId)) chosen = id;
-        if ((await blockedIds(env, true))[chosen]) return json({ error: BLOCK_MSG, code: "access-offboarded" }, 403);
+        if ((await blockedIds(env1, true))[chosen]) return json({ error: BLOCK_MSG, code: "access-offboarded" }, 403);
         return json({ id: chosen, token: await makeToken(env, "t", chosen, SESSION_IDLE_HOURS), existing: existing ? JSON.parse(existing) : null, batch: canonicalBatch(batch) || String(batch || "").trim() });
       };
       if (path === "/api/auth/trainee") {
@@ -778,6 +826,13 @@ export default {
         const { ticket } = await request.json().catch(() => ({}));
         const why = {};
         const who = await readPortalTicket(env, ticket, why);
+        // ⏱ A trainee's alias, record and the block list are read while the ticket is being taken (they don't depend on
+        // it; a ticket already used is still refused below), and each is read once for the whole sign-in (requestKV).
+        const kv1 = env.LSH_KV ? requestKV(env.LSH_KV) : null, env1 = kv1 ? Object.create(env, { LSH_KV: { value: kv1 } }) : env;
+        if (who && kv1 && !who.system && !who.admin) {
+          const { newId } = candidateIds(who.name, who.batch);
+          [`trainee-alias:${newId}`, `trainee:${newId}`, BLOCK_KEY].forEach((k) => kv1.get(k).catch(() => {}));
+        }
         if (!who) return json({ error: why.r === "signature"
           ? "The LSH Training Portal couldn't be verified (code: bad-signature). Please tell your administrator: the Portal and this program need the same sign-in secret."
           : why.r === "audience" ? "This sign-in link was made for another program or tool. Open this program from the LSH Training Portal's Training Directory."
@@ -791,12 +846,13 @@ export default {
           // trainer, with no second password here (the ticket was taken once, above).
           return json({ admin: true, name: who.name, token: await makeToken(env, "a", "admin", SESSION_IDLE_HOURS) });
         }
-        const res = await traineeSession(who.name, who.batch, "", await linkSameName(env, who));
+        const res = await traineeSession(who.name, who.batch, "", await linkSameName(env1, who), env1);
         if (res.status !== 200) return res;   // 🚫 (blocked: access-offboarded)
         const out = await res.json();
         // The Portal's approval is the only trainee approval: a trainee it signs in is approved here too
         // (unless an admin here rejected them), so this program never shows "Registration Pending Approval".
         const cur = out.existing;
+        let save = false;
         if (!cur || (cur.approved !== true && !cur.rejected)) {
           // no trainee record under this id: an admin deleted it, or the Portal revoked the account. Progress left in R2 is theirs
           // (the Portal can't reach R2), so it must never come back to whoever registers under this name and batch next.
@@ -812,8 +868,7 @@ export default {
             }
           }
           const rec = Object.assign({}, cur || { id: out.id, linkChecked: true, name: who.name, firstName: who.first, lastName: who.last, batch: who.batch, registeredAt: new Date().toISOString() }, { approved: true });
-          await env.LSH_KV.put(`trainee:${out.id}`, JSON.stringify(rec));
-          out.existing = rec;
+          out.existing = rec; save = true;   // (saved once, below, with what the Portal adds)
         }
         // the full name as registered on the Portal (with a middle name or initial), kept beside the record's name
         // ... and the Portal account id (portalUid, set once) and the first and last name: who the record is, which the trainee
@@ -823,11 +878,9 @@ export default {
           if (who.full && who.full !== who.name && out.existing.fullName !== who.full) add.fullName = who.full;
           if (who.u && !out.existing.portalUid) add.portalUid = who.u;
           if (!out.existing.firstName && !out.existing.lastName) { add.firstName = who.first; add.lastName = who.last; }
-          if (Object.keys(add).length) {
-            out.existing = Object.assign({}, out.existing, add);
-            await env.LSH_KV.put(`trainee:${out.id}`, JSON.stringify(out.existing));
-          }
+          if (Object.keys(add).length) { out.existing = Object.assign({}, out.existing, add); save = true; }
         }
+        if (save) await env.LSH_KV.put(`trainee:${out.id}`, JSON.stringify(out.existing));
         return json(Object.assign(out, { name: who.name, first: who.first, last: who.last, batch: who.batch }, who.full ? { fullName: who.full } : {}));
       }
 
