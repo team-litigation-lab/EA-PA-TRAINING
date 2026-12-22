@@ -81,7 +81,8 @@ const LEGS = [
   {k: "thu", day: "Thursday", title: "Hotel → Keller Center (hearing morning)", from: [["HOTEL", "His hotel"]], to: "Keller Center"},
   {k: "out", day: "Friday", title: "After the 2:00 PM meeting → airport", from: [["HOTEL", "His hotel"], ["MEET", "Mr. Reyes's office (the meeting)"]], to: [["ORD", "O'Hare departures"], ["MDW", "Midway departures"]]}
 ];
-const TIMES = (() => { const a = []; for(let h = 5; h <= 23; h++) for(const m of [0, 15, 30, 45]) a.push(`${pad(h)}:${pad(m)}`); return a; })();
+// the whole day: a redeye lands after midnight, and the pickup has to be bookable for it (the crawl, 2026-12-22)
+const TIMES = (() => { const a = []; for(let h = 0; h <= 23; h++) for(const m of [0, 15, 30, 45]) a.push(`${pad(h)}:${pad(m)}`); return a; })();
 
 /* ---------- state: saved with the trip ---------- */
 const T = () => tripEntry();
@@ -180,7 +181,12 @@ function inner(){
     <div class="bd-url"><span>🔒</span>${E(cur[3])}</div>
     <div class="bd-site ts-site-${cur[0]}"><div class="bd-brand">${cur[1]} ${cur[2]}</div>${cur[0] === "air" ? airHtml() : cur[0] === "hotel" ? hotelHtml() : rideHtml()}</div></div>`;
 }
-function draw(){ const el = document.getElementById("tsRoot"); if(el) el.innerHTML = inner(); deskRefresh(); }
+// a redraw keeps the keyboard where it was: a select changed with the arrow keys keeps its focus (the crawl, 2026-12-22)
+function draw(){
+  const a = document.activeElement, key = a && a.dataset && a.dataset.ts ? a.dataset.ts : null, val = a && a.type === "radio" ? a.value : null;
+  const el = document.getElementById("tsRoot"); if(el) el.innerHTML = inner(); deskRefresh();
+  if(key && el){ const sel = `[data-ts="${key}"]` + (val != null ? `[value="${val.replace(/"/g, '\\"')}"]` : ""), b = el.querySelector(sel); if(b) b.focus({preventScroll: true}); }
+}
 function pick(leg, id, fare){ const a = S().air; a[leg] = id; a[leg + "Fare"] = fare; if(leg === "out") a.outSeat = ""; writeFlights(); save(); draw(); }
 function seat(id){ S().air.outSeat = id; writeFlights(); save(); draw(); }
 function hotel(id, rate){
@@ -278,7 +284,7 @@ function weekHtml(){
       ${early.map(i => `<div class="td-ev td-${i.kind.split(" ")[0]} td-early" title="${E(i.label)}">${E(i.label)}</div>`).join("")}
       ${bands.map(i => `<div class="td-band" style="top:${y(i.a)}px;height:${y(i.b) - y(i.a)}px" title="${E(i.label)}"><span>${E(i.label)}</span></div>`).join("")}
       ${marks.map(i => `<div class="td-mark" style="top:${y(i.a)}px" title="${E(i.label)}"></div>`).join("")}
-      ${placed.map(({i, l}) => `<div class="td-ev td-${i.kind.replace(" ", " td-")}" style="top:${y(i.a)}px;height:${Math.max(16, y(i.b) - y(i.a))}px;left:calc(${l * 100 / n}% + 2px);width:calc(${100 / n}% - 4px)" title="${E(i.label)}">${E(i.label)}</div>`).join("")}
+      ${placed.map(({i, l}) => `<div class="td-ev td-${i.kind.replace(" ", " td-")}" style="top:${y(i.a)}px;height:${Math.max(16, y(i.b) - y(i.a))}px;left:calc(${l * 100 / n}% + 2px);width:calc(${100 / n}% - ${marks.length && l === n - 1 ? 16 : 4}px)" title="${E(i.label)}">${E(i.label)}</div>`).join("")}
     </div></div>`;
   };
   const hotel = hotelBooked() ? `🏨 ${E(t.ht.name)} · Wednesday and Thursday nights` : "🏨 No hotel booked";
@@ -310,8 +316,9 @@ function notesHtml(){
 }
 function meters(){
   const t = T(), fare = outBooked() ? +t.fl.fare || 0 : 0, rate = hotelBooked() ? +t.ht.rate || 0 : 0;
-  return `<span class="td-meter"><small>Airfare (round trip)</small><b>${fare ? "$" + fare : "—"}</b><em>cap $750</em></span>
-    <span class="td-meter"><small>Hotel (a night)</small><b>${rate ? "$" + rate : "—"}</b><em>cap $320</em></span>`;
+  // over a cap shows as over (the crawl, 2026-12-22); with only the flight out chosen, it says so
+  const m = (label, v, cap) => `<span class="td-meter${v > cap ? " td-over" : ""}"><small>${label}</small><b>${v ? "$" + v : "—"}</b><em>${v > cap ? `over the $${cap} cap` : `cap $${cap}`}</em></span>`;
+  return m(outBooked() && !backBooked() ? "Airfare (one way so far)" : "Airfare (round trip)", fare, 750) + m("Hotel (a night)", rate, 320);
 }
 function navHtml(){
   const cur = S().step || "air";
@@ -343,7 +350,7 @@ function open(step){
   clearInterval(watch); watch = setInterval(() => { if(!document.getElementById("tdBoard")) close(); }, 800);
 }
 function close(toCheck){
-  clearInterval(watch); const el = document.getElementById("tdApp"); if(el) el.remove(); document.body.classList.remove("td-open");
+  clearInterval(watch); const el = document.getElementById("tdApp"); if(el) el.remove(); if(!document.getElementById("ftDesk")) document.body.classList.remove("td-open");
   const b = document.getElementById("tdBoard"); if(b) b.innerHTML = boardInner();
   if(toCheck){ const c = document.querySelector('[onclick="checkTripPlan()"]'); if(c) c.scrollIntoView({block: "center", behavior: "smooth"}); }
 }
@@ -427,6 +434,7 @@ body.td-open{overflow:hidden;}
 .td-meters{display:flex;gap:8px;}
 .td-meter{display:flex;flex-direction:column;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:4px 12px;min-width:120px;}
 .td-meter small{font:700 11.5px 'Inter',sans-serif;color:#C9CEE3;text-transform:uppercase;letter-spacing:.04em;} .td-meter b{font:800 17px 'Inter',sans-serif;} .td-meter em{font:600 12px 'Inter',sans-serif;font-style:normal;color:#F3C28F;}
+.td-meter.td-over{background:rgba(214,69,69,.28);border-color:#F08A8A;} .td-meter.td-over em{color:#FFD0D0;font-weight:800;}
 .td-close{font:800 15px 'Inter',sans-serif;background:#DB8437;color:#fff;border:none;border-radius:9px;padding:10px 16px;cursor:pointer;}
 .td-grid{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 380px;}
 .td-nav{background:#fff;border-right:1px solid #DCE1EC;padding:14px 10px;display:flex;flex-direction:column;gap:6px;overflow:auto;}
@@ -450,7 +458,7 @@ body.td-open{overflow:hidden;}
 .td-early{position:static;margin-bottom:3px;}
 .td-band{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(30,35,64,.06) 0,rgba(30,35,64,.06) 5px,rgba(30,35,64,.13) 5px,rgba(30,35,64,.13) 10px);border-top:1.5px dashed #1E2340;}
 .td-band span{position:absolute;right:3px;top:1px;font:700 10px 'Inter',sans-serif;color:#1E2340;}
-.td-mark{position:absolute;right:0;width:38%;height:0;border-top:2.5px solid #DB8437;z-index:2;}
+.td-mark{position:absolute;right:0;width:12px;height:0;border-top:2.5px solid #DB8437;z-index:2;}
 .td-mark::before{content:"";position:absolute;right:-1px;top:-5px;width:8px;height:8px;border-radius:50%;background:#DB8437;}
 .td-stay{margin:10px 0 6px;font:700 13.5px 'Inter',sans-serif;color:#3B2A4F;background:#F3EEF8;border-radius:8px;padding:6px 10px;}
 .td-key{display:flex;flex-wrap:wrap;gap:6px;margin:0;} .td-key .td-ev{position:static;}

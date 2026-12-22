@@ -68,10 +68,14 @@ const IGNORE = /Failed to load resource|ERR_|net::|favicon/;
         });
         const tools = await page.evaluate(() => (typeof PRACTICE_TOOLS !== 'undefined' ? PRACTICE_TOOLS : []).map(t => t.id));
         await ctx.route(/\/js\/eapa-updates\.js/, async route => { await new Promise(r => setTimeout(r, 1500)); await route.continue(); });
+        await ctx.route(/\/js\/eapa-lab-layout\.js/, async route => { await new Promise(r => setTimeout(r, 2500)); await route.continue(); });
         for (const id of tools) {
             await page.goto(BASE + '#/tool/' + id); await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(2500);
             const filled = await page.evaluate(() => ((document.getElementById('toolBody') || {}).innerText || '').trim().length > 0);
             if (!filled) failures.push(`[late update script] tool ${id}: the lab is empty when opened directly`);
+            // and in the lab layout, not the old one (a big navy hero, Return to Progress, pill tabs) drawn before the add-ons arrived
+            const fmt = await page.evaluate(() => ({crumbs: !!document.querySelector('.ll-crumbs'), hero: !!document.querySelector('.lab-hero')}));
+            if (!fmt.crumbs || fmt.hero) failures.push(`[late update script] tool ${id}: the lab is in its old format when opened directly`);
         }
         console.log(`opened ${tools.length} tools directly with a late update script`);
         await ctx.close();

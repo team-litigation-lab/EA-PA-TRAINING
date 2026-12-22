@@ -4,6 +4,7 @@
 //    Farefinder, Vía Rápida, StayFinder, Crestline Europe, the itinerary; the ten days as booked and the family travel
 //    file beside them), with the traps on offer (a 50-minute Lisbon connection, a London self-transfer, a flight after
 //    9:00 PM, a family room that sleeps three);
+//  · the keyboard: a typed date is kept whole, a select keeps its focus, a new step opens at its top;
 //  · closing the desk shows the bookings on the page's tiles; leaving the page closes it;
 //  · a trainee booking everything right, through the sites' own forms (fares, passport details, the 2-4-2 seat maps,
 //    meals, the allergy, the train, three hotels, the car, every day written, the checklist), scores 100%, and it
@@ -108,6 +109,19 @@ async function book(page, wrong){
     await page.evaluate(() => EAPAFamilyTrip.rail('trip'));
     if (!shown.full) fail('the Travel Desk does not fill the screen');
     if (shown.steps !== 5) fail(`expected 5 steps in the Travel Desk, got ${shown.steps}`);
+    // the keyboard: a date typed in whole (its year isn't cut short by a redraw), a select changed with the arrows keeps its focus,
+    // a new step opens at its top, and a day written shows in the steps
+    await page.click(`${R}[data-ft="air.pax.elias.dob"]`); await page.keyboard.type('03141971'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.waitForTimeout(200);
+    const kd = await page.evaluate(() => ({dob: EAPAFamilyTrip.state.air.pax.elias.dob, focus: (document.activeElement.dataset || {}).ft}));
+    if (kd.dob !== '1971-03-14') fail('a date typed on the keyboard is saved as ' + kd.dob);
+    if (kd.focus !== 'air.pax.elias.pp') fail('Tab after a date lands on ' + kd.focus);
+    await page.focus(`${R}[data-ft="air.meal.elias"]`); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150);
+    if ((await page.evaluate(() => (document.activeElement.dataset || {}).ft)) !== 'air.meal.elias') fail('changing a select with the keyboard loses its focus');
+    await page.evaluate(() => { EAPAFamilyTrip.tab('plan'); document.querySelector('#ftDesk .td-main').scrollTop = 900; }); await page.click('#ftNav .td-step >> nth=1'); await page.waitForTimeout(150);
+    if (await page.evaluate(() => document.querySelector('#ftDesk .td-main').scrollTop) !== 0) fail('a new step opens where the last one was scrolled to');
+    await page.evaluate(() => EAPAFamilyTrip.tab('plan')); await page.click(`${R}textarea[data-ft^="plan.days."] >> nth=0`); await page.keyboard.type('Car to JFK at four, dinner on the plane, sleep.'); await page.keyboard.press('Tab'); await page.waitForTimeout(150);
+    if (!/1 of 10 days/.test(await page.evaluate(() => document.getElementById('ftNav').innerText))) fail("a day written doesn't show in the steps");
+    await page.evaluate(() => { const s = EAPAFamilyTrip.state; s.air.pax.elias.dob = ''; s.air.meal.elias = ''; s.plan.days = {}; EAPAFamilyTrip.tab('air'); });
     if ((await page.$$('#ftDesk .ft-tl-d')).length !== 10) fail("the Travel Desk doesn't show the ten days");
     if (shown.after !== 'Home Binder') fail('the activity does not follow the Home Binder: after ' + shown.after);
     if (shown.tabs !== 5) fail(`expected 5 site tabs, got ${shown.tabs}`);
