@@ -13,7 +13,8 @@
       (dayLabDone: a graded run of the day's lab, as the Scorecard and the Practice Lab page count it), in either
       order. Until both are done the card says what is left. When the second of the two is done, a toast says
       the day is complete.
-   An activity counts as graded when a grade is saved while the trainee is on it (bumpPracticeProgress); the
+   An activity counts as graded when a grade is saved for it (bumpPracticeProgress: the activity the work was submitted
+   from, even if the trainee moved on while it was graded); the
    marks are kept in the day's practice-progress record as parts: {<activity>: best score}.
    ============================================================ */
 (function(){
@@ -275,17 +276,62 @@ window.afterRender = function(){
 };
 
 /* ---------- each activity's grade, and the day completing itself ---------- */
+// The activity a grade belongs to is the one the trainee submitted, not the one on screen when the grade comes back: an AI
+// review takes several seconds, and a trainee who clicked "Next: Client Dossier" meanwhile had the ACT Email's grade saved
+// on the Client Dossier (and the ACT Email, its one try spent, could never be graded). So the activity is taken when the work
+// is submitted (useLabAttempt, or the grader's call when there was no try to spend), carried through the grading and handed
+// to bumpPracticeProgress, which the lab calls as soon as the grade is back.
+const onScreenPart = () => {
+  if(state.view !== "tool" || !state.toolId || typeof toolState === "undefined" || !toolState || !toolState.wizardLabels) return null;
+  const label = toolState.wizardLabels[toolState.wizardIndex || 0];
+  return label ? {toolId: state.toolId, label} : null;
+};
+let graded = null;   // {toolId, label}: the activity of the grade just back, for the bumpPracticeProgress that follows it
+document.addEventListener("click", () => { graded = null; }, true);   // (a new click is a new submission)
+const submittedPart = () => {
+  const la = state.lastLabAttempt, p = la && la.part;
+  return p && p.toolId === state.toolId && Date.now() - (la.at || 0) < 60000 ? p : onScreenPart();
+};
+if(typeof useLabAttempt === "function"){
+  const __use = useLabAttempt;
+  useLabAttempt = window.useLabAttempt = async function(dayId, actionId){
+    const part = onScreenPart();
+    const ok = await __use.apply(this, arguments);
+    if(ok && part && state.lastLabAttempt && state.lastLabAttempt.actionId === actionId) state.lastLabAttempt.part = part;
+    return ok;
+  };
+}
+if(typeof runRubricEvaluation === "function"){
+  const __rre = runRubricEvaluation;
+  runRubricEvaluation = window.runRubricEvaluation = async function(){
+    const part = submittedPart();
+    const rep = await __rre.apply(this, arguments);
+    graded = part;
+    return rep;
+  };
+}
+if(typeof checklistRubric === "function"){
+  const __cl = checklistRubric;
+  checklistRubric = window.checklistRubric = function(){
+    const part = submittedPart();
+    const rep = __cl.apply(this, arguments);
+    graded = part;
+    return rep;
+  };
+}
 if(typeof bumpPracticeProgress === "function"){
   const __bump = bumpPracticeProgress;
   bumpPracticeProgress = window.bumpPracticeProgress = async function(toolId, score){
-    const onLab = state.view === "tool" && state.toolId;
-    const label = onLab && typeof toolState !== "undefined" && toolState && toolState.wizardLabels ? toolState.wizardLabels[toolState.wizardIndex || 0] : null;
-    const days = onLab ? (PRACTICE_TOOLS.find(t => t.id === state.toolId) || {}).relates : "";
+    const handed = graded && graded.toolId === toolId ? graded : null;
+    graded = null;
+    const part = handed || onScreenPart();
+    const label = part ? part.label : null, labTool = part ? part.toolId : null;
+    const days = labTool ? (PRACTICE_TOOLS.find(t => t.id === labTool) || {}).relates : "";
     const dayIds = (String(days || "").match(/\d+/g) || []).map(Number);
     const before = dayIds.filter(dayComplete);
     if(label && typeof score === "number"){
       state.practiceProgress = state.practiceProgress || {};
-      const cur = state.practiceProgress[state.toolId] || (state.practiceProgress[state.toolId] = {runs: 0, bestScore: 0, history: []});
+      const cur = state.practiceProgress[labTool] || (state.practiceProgress[labTool] = {runs: 0, bestScore: 0, history: []});
       cur.parts = cur.parts || {};
       cur.parts[label] = Math.max(typeof cur.parts[label] === "number" ? cur.parts[label] : 0, Math.round(score));
     }

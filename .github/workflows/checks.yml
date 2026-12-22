@@ -130,6 +130,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/deck-lab.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: A lab grade lands on the activity it was submitted for, even when the trainee moves on while it is graded
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/lab-grade-part.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Every Practice Lab activity is in a simulated tool, under its own message from Elias
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
