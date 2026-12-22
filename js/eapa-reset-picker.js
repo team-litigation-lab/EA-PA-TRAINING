@@ -30,6 +30,8 @@ const TOOL_DAY = {calendar: 3, coldcalling4: 4, insurance5: 5, projectcompliance
 function info(id){
   id = String(id || "");
   if(ACTIONS[id]) return {id, day: ACTIONS[id][0], label: ACTIONS[id][1]};
+  const auto = window.eapaCheckOnce && window.eapaCheckOnce.CHECKS[id];   // the auto-checked exercises (js/eapa-check-once.js, loaded later)
+  if(auto) return {id, day: auto[0], label: auto[1]};
   let m;
   if((m = /^liveSim(\d+)$/.exec(id))) return {id, day: +m[1], label: "Live Simulation"};
   if((m = /^actHabit(\d+)$/.exec(id))) return {id, day: +m[1], label: "ACT Email"};

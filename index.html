@@ -16855,6 +16855,7 @@ window.checkC9Cle = checkC9Cle;
 function setC9Reg(i,checked){ toolState.c9.reg[i]=checked; }
 window.setC9Reg = setC9Reg;
 async function checkC9Reg(){
+  if(!EVENT_REGISTRANTS.some((_,i)=>toolState.c9.reg[i])){ toast("Tick everyone who needs a follow-up first."); return; }
   let correct=0;
   EVENT_REGISTRANTS.forEach((r,i)=>{
     const want = !r.confirmed;
@@ -17179,6 +17180,7 @@ function initSocial10(body){
 }
 
 async function checkS10Rates(){
+  if(SOCIAL_POSTS.some((_,i)=>String(document.getElementById(`s10rate${i}`).value).trim()==="") || !toolState.s10.bestPick){ toast(`Enter all ${SOCIAL_POSTS.length} engagement rates and pick the best performer first.`); return; }
   let correct=0;
   const details = SOCIAL_POSTS.map((p,i)=>{
     const trueRate = (p.likes+p.comments+p.shares)/p.followers*100;
@@ -18337,7 +18339,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/eapa-scorecard-setup.js?v=2026.12.03-cmfeat"></script>
 <script src="/js/eapa-admin-shell.js?v=13"></script>
 <script src="/js/eapa-attempt-reset.js?v=3"></script>
-<script src="/js/eapa-reset-picker.js?v=3"></script>
+<script src="/js/eapa-reset-picker.js?v=4"></script>
 <!-- 💬 a Crisis Roleplay's one try lasts until its debrief is graded: a restart or reload before then is the same try -->
 <script src="/js/eapa-roleplay-try.js?v=1"></script>
 <!-- 💾 A Crisis Roleplay conversation survives a reload: saved as it goes, picked up where the trainee left off (js/eapa-roleplay-save.js) -->
@@ -18387,6 +18389,8 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-nexus-design.js"></script>
 <!-- 🎯 One try, Pass or Fail: every Practice Lab exercise and Knowledge Check is taken once (js/eapa-one-try.js) -->
 <script src="/js/eapa-one-try.js?v=2"></script>
+<!-- 🎯 The auto-checked exercises (matching, sorting, checklists, math) are one try too: a blank check is refused, the first real one is the score (js/eapa-check-once.js) -->
+<script src="/js/eapa-check-once.js?v=1"></script>
 <!-- 🔠 Skill-building activity type, the standard: bigger and bolder in every Practice Lab activity; the tool cards line up (js/eapa-lab-type.js) -->
 <script src="/js/eapa-lab-type.js?v=1"></script>
 <!-- 📧💬📞 Every Practice Lab activity opens with the task as Elias sent it: email, text or call, then ACT and BLUF (js/eapa-eli-tasks.js) -->
