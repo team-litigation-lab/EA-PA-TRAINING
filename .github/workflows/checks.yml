@@ -40,6 +40,8 @@ jobs:
         run: node .github/scripts/ai-relay.cjs
       - name: The certificate's name takes the middle name and suffix from the full registered name, matching names as whole words (index.html formatCertName)
         run: node .github/scripts/cert-name.cjs
+      - name: The lab's AI error message tells a missing AI key from a refused one (index.html friendlyAiError)
+        run: node .github/scripts/ai-error-text.cjs
       - name: Where records are kept (progress in R2, the rest in KV)
         run: node .github/scripts/storage.mjs
       - name: Build the Worker without deploying (wrangler dry run)

@@ -8828,9 +8828,10 @@ function friendlyAiError(e){
   if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return /gemini/i.test(m) ? "The Gemini API key on the server is invalid — replace GEMINI_API_KEY in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets)." : "The AI key on the server is invalid — replace it in Cloudflare (Settings → Variables and Secrets).";
   if(/quota|RESOURCE_EXHAUSTED|free tier/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/401|sign-in required|unauthor/i.test(m)) return (state.isAdmin || state.view==="admin") ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
+  // a missing key before a refused one: the Worker's "No AI key is configured… Add ANTHROPIC_API_KEY" names the key too
+  if(/GEMINI_API_KEY|ANTHROPIC_API_KEY is not set|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add ANTHROPIC_API_KEY (Claude) as a Secret in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
   if(/Claude key rejected|ANTHROPIC_API_KEY/i.test(m)) return "The Anthropic (Claude) API key on the server was refused — replace ANTHROPIC_API_KEY in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
   if(/AI service error 403/i.test(m) && !/gemini|claude|model|api key/i.test(m)) return "The server refused this request for your account type. Sign out and back in, then try again.";
-  if(/GEMINI_API_KEY|ANTHROPIC_API_KEY is not set|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add ANTHROPIC_API_KEY (Claude) as a Secret in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
   if(/credit|billing|balance/i.test(m)) return "The AI account has hit its quota or billing limit — check the Anthropic Console (or Google AI Studio for the Gemini backup), then retry.";
   if(/429|rate limit/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/overloaded|529|503/i.test(m)) return "The AI service is busy right now. Try again in a minute.";
