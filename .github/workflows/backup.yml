@@ -1,5 +1,6 @@
-# Nightly backup of all trainee progress (both courses' KV data, the CMS and Training Portal
-# databases) to Google Drive, plus a 14-day copy as a GitHub Actions artifact.
+# Nightly backup of the shared LSH KV namespace (every program's records; EA/PA progress as its
+# daily KV copy), the CMS and Training Portal databases to Google Drive, plus a 14-day copy as a
+# GitHub Actions artifact.
 # Setup: README → Nightly backup. Until CLOUDFLARE_API_TOKEN is set, the run just prints a notice.
 name: Nightly backup
 
