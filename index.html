@@ -3970,10 +3970,11 @@ async function reauthTrainee(){
   try{ const j = await traineeAuth(state.traineeName, state.traineeBatch, state.traineeId); return !!(j && j.token); }catch(e){ return false; }
 }
 async function authFetch(url, payload){
+  const sentAs = state.adminToken;   // a request sent before the admin signed in can be refused after: that is not their session expiring
   const doFetch = ()=>fetch(url, {method:"POST", headers:authHeaders(), body: JSON.stringify(payload)});
   let res = await doFetch();
   if(res.status===401 && !state.isAdmin && await reauthTrainee()) res = await doFetch();
-  if(res.status===401 && state.isAdmin){ setAdminToken(""); state.isAdmin = false; toast("Your admin session expired — click 🛡 Admin and sign in again."); }
+  if(res.status===401 && sentAs===state.adminToken && state.isAdmin){ setAdminToken(""); state.isAdmin = false; toast("Your admin session expired — click 🛡 Admin and sign in again."); }
   return res;
 }
 async function storeGet(key){
@@ -18301,7 +18302,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/days/day9/scripts.js?v=4"></script>
 <script src="/js/days/day10/notes.js?v=2"></script>
 <script src="/js/days/day10/scripts.js?v=2"></script>
-<script src="/js/eapa-updates.js?v=gold-15"></script>
+<script src="/js/eapa-updates.js?v=gold-16"></script>
 <!-- ⧉ Side by side: the lesson notes, the day's handout or a Portal tool beside the slide, on every day -->
 <script src="/js/eapa-toolframe.js?v=1"></script>
 <script src="/js/portal-link.js?v=3"></script>
@@ -18366,7 +18367,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-hero-logo.js?v=2"></script>
 <script src="/js/lsh-nexus-design.js"></script>
 <!-- 🛡 A trainee can't copy, print or screenshot the course: their name and the date watermark the page (off for trainers; js/lsh-no-copy-wire.js says who is signed in) -->
-<script src="/js/lsh-no-copy.js?v=1"></script>
+<script src="/js/lsh-no-copy.js?v=2"></script>
 <script src="/js/lsh-no-copy-wire.js?v=1"></script>
 <!-- 🎯 One try, Pass or Fail: every Practice Lab exercise and Knowledge Check is taken once (js/eapa-one-try.js) -->
 <script src="/js/eapa-one-try.js?v=2"></script>

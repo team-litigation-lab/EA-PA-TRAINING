@@ -8,7 +8,7 @@ process.on('exit', () => srv.kill());
 const ticket = (t) => { const p = Buffer.from(JSON.stringify({ p: TOPIC, exp: Date.now() + 3e5, j: 'j' + Math.random(), ...t })).toString('base64url'); return `${p}.${crypto.createHmac('sha256', 'portal-sso:ci-portal').update(p).digest('base64url')}`; };
 const BAD = /\btrainers?\b|\btrainees?\b|\bbatch(es)?\b|\branking|\bpresenter view\b|\bfacilitator|\bmock call\b|\bcohort|\blive demo\b|\bis locked\b|🔒 (locked|video)|one attempt only|one try\b/i;
 // the lessons' own words: grouping work ("batch"), a channel ranked, a webinar's presenter
-const LESSON = /batch processing|something to batch|communication channel ranking/i;
+const LESSON = /batch processing|something to batch|batch the non-urgent|break the batch|not in a batch afterward|small batches|communication channel ranking/i;
 (async () => {
   for (let i = 0; i < 80; i++) { try { await fetch(BASE); break; } catch (e) { await new Promise((r) => setTimeout(r, 200)); } }
   const b = await chromium.launch(), errs = [], bad = new Set(); let n = 0;
