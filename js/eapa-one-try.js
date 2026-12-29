@@ -15,7 +15,7 @@
   "use strict";
   if(typeof document === "undefined") return;
   const PASS = 70;
-  const trainer = () => typeof state !== "undefined" && !!state.isAdmin && !state.adminPreview;
+  const trainer = () => (typeof state !== "undefined" && !!state.isAdmin && !state.adminPreview) || !!(window.lshStaff && window.lshStaff.on());   // (and the staff edition, js/lsh-staff.js: retakes, the best score stands)
   const verdict = pct => pct == null ? "" : pct >= PASS ? "Pass" : "Fail";
   const kcRec = dayId => (typeof state !== "undefined" && state.progress && state.progress[dayId]) || null;
   const kcTaken = dayId => { const r = kcRec(dayId); return !!(r && Array.isArray(r.history) && r.history.length); };

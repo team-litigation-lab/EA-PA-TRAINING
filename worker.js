@@ -77,10 +77,40 @@ function adminPassStatus(env) {
 // anyone out; 8 hours with no page open does, and so do Log out and a revoked trainee. (It was 12 hours for a trainer
 // however busy, and their token was kept for the tab only; a trainee's was 30 days.)
 const SESSION_IDLE_HOURS = 8;
+/* ---------- 🧑‍💼 the staff edition: the same course, self-paced, for LSH staff ----------
+   Staff open it from the course's Staff card on the LSH Training Portal, whose ticket names STAFF_TOPIC. Their records are kept
+   apart from the trainees' under STAFF_PREFIX, and so are the admin's lists when an admin opens that card: the whole request runs
+   on a storage that reads and writes there. A staff session's token is signed with its own key and its signature starts "staff-",
+   so a trainee's token never opens a staff record nor the other way round. The page takes out what a trainer runs
+   (js/lsh-staff.js). A request that is neither goes through exactly as before. */
+const STAFF_PREFIX = "eapastaff:", STAFF_TOPIC = "STAFF EA  PA TRAINING-OUTSOURCED MANP", STAFF_SIG = "staff-";
+const SHARED_KEYS = ["settings:tools", "settings:cms", "settings:certificate", "settings:feedback-style"];   // the course's own links and certificate: one set for both
+function staffStore(kv) {
+  if (!kv) return kv;
+  const own = "", at = (k) => (SHARED_KEYS.includes(String(k).slice(own.length)) ? String(k) : String(k).startsWith(own) ? STAFF_PREFIX + String(k).slice(own.length) : STAFF_PREFIX + "other:" + k);
+  // no trainer opens days or videos here: they read as open
+  const OPEN = JSON.stringify({ all: Array.from({ length: 31 }, (_, i) => i), batches: {} }), open = [own + "settings:openvideos", own + "settings:opendays"];
+  return { get: async (k, o) => (open.includes(k) ? OPEN : kv.get(at(k), o)), put: (k, v, o) => kv.put(at(k), v, o), delete: (k) => kv.delete(at(k)),
+    list: async (o = {}) => { const l = await kv.list(Object.assign({}, o, { prefix: at(o.prefix || own) }));
+      return Object.assign({}, l, { keys: l.keys.map((x) => Object.assign({}, x, { name: own + x.name.slice(STAFF_PREFIX.length) })) }); } };
+}
+async function editionEnv(request, env) {
+  const asStaff = () => Object.assign({}, env, { LSH_STAFF: true, LSH_KV: staffStore(env.LSH_KV) });
+  const parts = (request.headers.get("Authorization") || "").replace(/^Bearer /, "").split(".");
+  if (parts.length === 4) return parts[3].startsWith(STAFF_SIG) ? asStaff() : env;
+  if (request.method === "POST" && new URL(request.url).pathname === "/api/auth/portal") {
+    // only which edition the ticket asks for: readPortalTicket checks its signature
+    try { const { ticket } = await request.clone().json();
+      const t = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(String(ticket).split(".")[0].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
+      if (t && t.p === STAFF_TOPIC) return asStaff(); } catch (e) {}
+  }
+  return env;
+}
+async function signToken(env, body) { return env.LSH_STAFF ? STAFF_SIG + await hmac("staff:" + secretOf(env), body) : hmac(secretOf(env), body); }
 async function makeToken(env, role, subject, hours = SESSION_IDLE_HOURS) {
   const exp = Date.now() + hours * 3600 * 1000;
   const body = `${role}.${encodeURIComponent(subject)}.${exp}`;
-  return `${body}.${await hmac(secretOf(env), body)}`;
+  return `${body}.${await signToken(env, body)}`;
 }
 async function readToken(env, request) {
   const h = request.headers.get("Authorization") || "";
@@ -89,7 +119,7 @@ async function readToken(env, request) {
   if (parts.length !== 4) return null;
   const [role, subj, exp, sig] = parts;
   if (Date.now() > Number(exp)) return null;
-  const good = await hmac(secretOf(env), `${role}.${subj}.${exp}`);
+  const good = await signToken(env, `${role}.${subj}.${exp}`);
   if (!safeEqual(good, sig)) return null;
   return { role, id: decodeURIComponent(subj) };
 }
@@ -250,7 +280,7 @@ const PORTAL_TOPIC = "EA  PA TRAINING-OUTSOURCED MANP";
 // SSO_REQUIRE_AUDIENCE=1 refuses a ticket with no p too: set it on every program once the Portal and every program (whose
 // tool tickets now carry p) are deployed, so no ticket without an audience is taken any more.
 function ticketAudienceOk(env, t) {
-  if (t && t.p != null) return String(t.p) === PORTAL_TOPIC;
+  if (t && t.p != null) return String(t.p) === (env && env.LSH_STAFF ? STAFF_TOPIC : PORTAL_TOPIC);
   return String((env && env.SSO_REQUIRE_AUDIENCE) || "").trim() !== "1";
 }
 async function readPortalTicket(env, ticket, why = {}) {
@@ -288,7 +318,7 @@ async function readTraineeTokenGrace(env, request) {
   // A trainee session signed before the signing secret changed (e.g. the admin password, when SESSION_SECRET isn't set)
   // still renews with PREVIOUS_SESSION_SECRET, the old value: renewal only, trainee sessions only (never admin), so a
   // changed password doesn't sign every trainee out. Remove it from Cloudflare once everyone has been back.
-  if (safeEqual(await hmac(secretOf(env), msg), sig)) return { role, id: decodeURIComponent(subj) };
+  if (safeEqual(await signToken(env, msg), sig)) return { role, id: decodeURIComponent(subj) };
   // the value as stored, and without spaces, a line break or quotes pasted around it (either may be how it signed before)
   const raw = String(env.PREVIOUS_SESSION_SECRET || "");
   const prevs = [...new Set([raw, raw.trim(), normPass(raw)])].filter((p) => p && p !== secretOf(env));
@@ -310,26 +340,27 @@ async function readTraineeTokenGrace(env, request) {
      checkin: from the namespace directly (its program progress and attendance pages).
    Without the R2 binding everything stays in KV, as before. */
 const R2_ROOT = "eapa/";
+const r2Root = (env) => (env.LSH_STAFF ? "eapastaff/" : R2_ROOT);   // 🧑‍💼 the staff edition's own folder
 const R2_KV_COPY_MS = 20 * 3600 * 1000;
 const inR2 = (env, key) => !!env.DOCUMENTS && key.startsWith("progress:");
 async function dataGet(env, key) {
   if (inR2(env, key)) {
-    const obj = await env.DOCUMENTS.get(R2_ROOT + key);
+    const obj = await env.DOCUMENTS.get(r2Root(env) + key);
     if (obj) return obj.text();
   }
   return env.LSH_KV.get(key);
 }
 async function dataPut(env, key, value) {
   if (!inR2(env, key)) return env.LSH_KV.put(key, value);
-  const prev = await env.DOCUMENTS.head(R2_ROOT + key);
+  const prev = await env.DOCUMENTS.head(r2Root(env) + key);
   let kvAt = Number((prev && prev.customMetadata && prev.customMetadata.kvAt) || 0);
   if (Date.now() - kvAt >= R2_KV_COPY_MS) {
     try { await env.LSH_KV.put(key, value); kvAt = Date.now(); } catch (e) { /* KV's writes ran out for the day: the save still goes to R2, and the next one copies it */ }
   }
-  await env.DOCUMENTS.put(R2_ROOT + key, value, { httpMetadata: { contentType: "application/json" }, customMetadata: { kvAt: String(kvAt) } });
+  await env.DOCUMENTS.put(r2Root(env) + key, value, { httpMetadata: { contentType: "application/json" }, customMetadata: { kvAt: String(kvAt) } });
 }
 async function dataDelete(env, key) {
-  if (inR2(env, key)) await env.DOCUMENTS.delete(R2_ROOT + key);
+  if (inR2(env, key)) await env.DOCUMENTS.delete(r2Root(env) + key);
   await env.LSH_KV.delete(key);   // and the copy (or the record from before the move), or it would be read back
 }
 
@@ -649,7 +680,7 @@ async function listAll(env, prefix) {
   do { const r = await env.LSH_KV.list({ prefix, cursor }); r.keys.forEach((k) => keys.add(k.name)); cursor = r.list_complete ? null : r.cursor; } while (cursor);
   if (env.DOCUMENTS && ("progress:".startsWith(prefix) || prefix.startsWith("progress:"))) {   // and the progress kept in R2
     let c;
-    do { const r = await env.DOCUMENTS.list({ prefix: R2_ROOT + prefix, cursor: c }); r.objects.forEach((o) => keys.add(o.key.slice(R2_ROOT.length))); c = r.truncated ? r.cursor : null; } while (c);
+    do { const r = await env.DOCUMENTS.list({ prefix: r2Root(env) + prefix, cursor: c }); r.objects.forEach((o) => keys.add(o.key.slice(r2Root(env).length))); c = r.truncated ? r.cursor : null; } while (c);
   }
   return withoutBlocked(env, [...keys]);
 }
@@ -664,15 +695,15 @@ async function listAll(env, prefix) {
    The same code is in every LSH course, and every new course keeps it: the contract is COURSE-PROGRAMS.md in the Training-Portal repo. */
 const BLOCK_KEY = "access:blocked";
 const BLOCK_MSG = "Your access to this program has been revoked. Contact your trainer if you believe this is a mistake.";
-let BLOCKED = { at: 0, ids: {} };
+const BLOCKED_IN = { course: { at: 0, ids: {} }, staff: { at: 0, ids: {} } };
 async function blockedIds(env, fresh) {
-  const kv = env.LSH_KV;
+  const kv = env.LSH_KV, of = env.LSH_STAFF ? "staff" : "course";
   if (!kv) return {};
-  if (fresh || Date.now() - BLOCKED.at > 60000) {
+  if (fresh || Date.now() - BLOCKED_IN[of].at > 60000) {
     let v = null; try { v = JSON.parse((await kv.get(BLOCK_KEY)) || "null"); } catch (e) { v = null; }
-    BLOCKED = { at: Date.now(), ids: (v && v.ids && typeof v.ids === "object") ? v.ids : {} };
+    BLOCKED_IN[of] = { at: Date.now(), ids: (v && v.ids && typeof v.ids === "object") ? v.ids : {} };
   }
-  return BLOCKED.ids;
+  return BLOCKED_IN[of].ids;
 }
 // the trainee id a key belongs to (trainee:<id>, progress:<id>, checkin:<day>:<id>…): its last part
 const keyTrainee = (k) => String(k).slice(String(k).lastIndexOf(":") + 1);
@@ -705,7 +736,8 @@ async function checkIn(kv, id, training) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env0) {
+    const env = await editionEnv(request, env0);
     try {
       const url = new URL(request.url);
       const path = url.pathname;
@@ -919,6 +951,7 @@ export default {
 
       /* ---------- 🕘 automatic Time In: a trainee's first visit today (see checkIn) ---------- */
       if (path === "/api/checkin") {
+        if (env.LSH_STAFF) return json({ ok: false, error: "No attendance on the staff edition" });
         const b = await request.json().catch(() => ({}));
         const id = tok.role === "t" ? tok.id : (!secure && typeof b.id === "string" ? b.id.slice(0, 100) : "");
         if (!id) return json({ ok: false, error: "Trainees only" }, 403);

@@ -36,6 +36,7 @@ const R2 = {
     list: async ({ prefix = '' } = {}) => ({ objects: [...objects.keys()].filter(k => k.startsWith(prefix)).map(key => ({ key })), truncated: false })
 };
 const env = { LSH_KV: KV, DOCUMENTS: R2, ASSETS, SESSION_SECRET: 'ci-only-secret' };
+for (const k of ['MASTER_ADMIN_PASSWORD', 'PORTAL_SSO_SECRET']) if (process.env[k]) env[k] = process.env[k];   // (secure mode and single sign-on, when the shell sets them)
 http.createServer(async (req, res) => {
     const chunks = []; for await (const c of req) chunks.push(c);
     const r = new Request(`http://localhost:${PORT}${req.url}`, { method: req.method, headers: req.headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks) });

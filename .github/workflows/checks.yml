@@ -34,6 +34,8 @@ jobs:
         run: node .github/scripts/batch-id.cjs
       - name: Single sign-on (the Portal is the only way a trainee gets in; a missing PORTAL_SSO_SECRET says so)
         run: node .github/scripts/sso.cjs
+      - name: The staff edition keeps its own records, sessions and access (worker.js, editionEnv)
+        run: node .github/scripts/staff-records.mjs
       - name: A Portal sign-in reads each record once, side by side (a used ticket and a blocked trainee still refused)
         run: node .github/scripts/portal-signin-reads.cjs
       - name: Admin password lockout (10 misses from one address pause its admin sign-in for 15 minutes; only failures write to KV)
@@ -74,6 +76,7 @@ jobs:
           node .github/scripts/server.mjs 8787 > "$RUNNER_TEMP/server.log" 2>&1 &
           sleep 2
           node .github/scripts/smoke.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+          node .github/scripts/staff-walk.cjs   # (the self-paced staff edition; it starts its own test server)
       - name: A trainee the Portal signs in keeps the name registered there (a comma, a digit or a long name still signs in)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
