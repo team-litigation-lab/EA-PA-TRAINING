@@ -33,7 +33,7 @@ window.LSH_BLUEPRINT = {
           '4. Knowledge Check: pass at 70% to mark the day complete ✓.',
           '5. The next day opens when you finish the Practice Lab.'],
         where: 'Your dashboard → Start (or Review) on a day.',
-        tip: 'Didn\'t pass the Knowledge Check? That is a "not yet", not a "no" — you can still move on, and retake it any time. Your best score counts.' },
+        tip: 'The Knowledge Check is one try, so review the slides before you start it. If you don\'t pass, you can still move on to the next day; talk to your trainer about it.' },
       { icon: '📷', title: 'Live sessions with your trainer', points: [
           "Your trainer presents the day's slides in Google Meet. They are the same slides you have in the portal — nothing extra to install.",
           'At each checkpoint your trainer pauses for discussion. Answer out loud — a first answer is never wrong, it is where the learning starts.',
