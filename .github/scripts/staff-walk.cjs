@@ -36,6 +36,9 @@ const LESSON = /batch processing|something to batch|batch the non-urgent|break t
     return { p, c, days };
   };
   const [{ p, days }] = await Promise.all([visit({ first: 'Sam', last: 'Staff', b: 'B100926', u: '7' }), visit({ r: 'a', n: 'Ana Admin' })]);
+  // 🎬 the day videos stay open even when the read of which ones are open fails (it once locked all of them for two minutes)
+  const locked = await p.evaluate(() => { state.eaOpenVideos = { all: [], batches: {} }; goto('dashboard'); render(); return [document.querySelectorAll('.ea-dv-locked').length, document.querySelectorAll('.ea-dv-btn').length]; });
+  assert.deepEqual([locked[0], locked[1] > 0], [0, true], 'a failed read locks the day videos for staff');
   // ✍️ a Knowledge Check, right then wrong: two attempts kept, the best score stands
   const take = (right) => p.evaluate(async ([id, right]) => { const d = DAYS.find((x) => x.id === id); goto('day', id); state.dayViewMode = 'knowledgeCheck'; if (state.quizSubmitted) retakeQuiz(id);
     state.quizSubmitted = false; state.quizAnswers = {}; render(); (d.quiz || []).forEach((q, i) => { const a = typeof q.a === 'number' ? q.a : q.answer; state.quizAnswers[i] = right ? a : (a + 1) % (q.o || q.options || q.opts || [0, 0]).length; }); await submitQuiz(id); return state.progress[id]; }, [days[0], right]);

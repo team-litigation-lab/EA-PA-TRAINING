@@ -36,7 +36,7 @@ function load(force){
   }).catch(() => { loading = null; });
 }
 function unlocked(id){
-  if(state.isAdmin) return true;
+  if(state.isAdmin || (window.lshStaff && window.lshStaff.on())) return true;   // (and the staff edition, js/lsh-staff.js: no trainer opens them, so a failed read must not lock them)
   load(false);
   const o = state.eaOpenVideos; if(!o) return false;
   return [].concat(o.all, o.batches[bkey(state.traineeBatch)] || []).includes(Number(id));
