@@ -97,11 +97,12 @@
       if(passed) return __ns.apply(this, arguments);
       const nextId = d.id + 1, isLast = d.id >= DAYS.length, cleared = !isLast && typeof dayUnlocked === "function" && dayUnlocked(nextId);
       const lab = typeof relatedTools === "function" ? relatedTools(d.id)[0] : null;
-      const lines = [`Each Knowledge Check is one try, so this result is final. ${PASS}% was needed to pass.`];
+      const again = trainer();   // (the staff edition retakes it: the best score counts)
+      const lines = [again ? `${PASS}% passes. Read the questions you missed below, then press <b>Retake Quiz</b>: take it as often as you like, your best score counts.` : `Each Knowledge Check is one try, so this result is final. ${PASS}% was needed to pass.`];
       if(!isLast) lines.push(cleared ? `<b>Next step:</b> continue to <b>Day ${nextId}</b>.`
         : `<b>Next step:</b> complete the <b>Day ${d.id} Practice Lab</b>${lab ? ` (“${esc_(lab.title)}”)` : ""} to unlock Day ${nextId}.`);
-      lines.push("Go over the questions you missed below, and talk them through with your trainer.");
-      return `<div class="quiz-next-step qns-stop"><div class="qns-title">Fail — Day ${d.id} Knowledge Check</div>${lines.map(x => `<p>${x}</p>`).join("")}</div>`;
+      if(!again) lines.push("Go over the questions you missed below, and talk them through with your trainer.");
+      return `<div class="quiz-next-step qns-stop"><div class="qns-title">${again ? "Not passed yet" : "Fail"} — Day ${d.id} Knowledge Check</div>${lines.map(x => `<p>${x}</p>`).join("")}</div>`;
     };
   }
   if(typeof renderQuizResult === "function" && !renderQuizResult.__oneTry){

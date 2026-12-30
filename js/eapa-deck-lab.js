@@ -138,10 +138,11 @@ const LEGACY_FLAG = "lab-legacy-v1";
 // and by date, so it holds whenever the grades reach this device (a cloud restore, a second device): a lab with a graded
 // run before the gate and the ACT email shipped (27 Nov 2026) is done
 const LEGACY_BEFORE = "2026-11-28T00:00:00Z";
-const isLegacy = p => !!(p && (p.legacy || (p.history || []).some(h => h && h.date && String(h.date) < LEGACY_BEFORE)));
+const isLegacy = p => !(window.lshStaff && window.lshStaff.on()) && !!(p && (p.legacy || (p.history || []).some(h => h && h.date && String(h.date) < LEGACY_BEFORE)));
 async function markLegacyLabs(){
   if(!state.dayOrderMigrated) state.dayOrderMigrated = {};
   if(state.dayOrderMigrated[LEGACY_FLAG]) return;
+  if(window.lshStaff && window.lshStaff.on()) return;   // (the staff edition began after the lab was counted activity by activity: a part-done lab is part-done)
   state.dayOrderMigrated[LEGACY_FLAG] = true;
   let changed = false;
   Object.entries(state.practiceProgress || {}).forEach(([id, p]) => {
